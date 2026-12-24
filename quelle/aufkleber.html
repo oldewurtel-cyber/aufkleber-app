@@ -1,0 +1,424 @@
+<title>Aufkleber Grundspiel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, at the game table
+   IDEA the physical sticker sheet: each sticker a little label, peeled ones leave an empty outline
+   PICTURE the sheet itself, one row per sticker type with every sticker drawn
+   COLOUR paper white / night slate, ink, resource colours per sticker, one green action colour
+   TYPE Figtree 800 + Figtree
+   LAYOUT one column, title + total on top, sheet rows, history below; same on phone */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#14161a);--card:light-dark(#ffffff,#1e2127);--ink:light-dark(#17191c,#eceae4);--mute:light-dark(#5f646b,#a3a7ad);--line:light-dark(#dedad2,#33373e);--go:light-dark(#0f7a4a,#3fc488);--goink:light-dark(#fff,#08160f);--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:720px;margin:0 auto;padding-block:20px 80px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:clamp(28px,7vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.tot{text-align:right;color:var(--mute);font-size:14px}
+.tot b{display:block;color:var(--ink);font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
+.sheet{display:grid;gap:8px}
+.grp{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 0;font-size:20px}
+.grp:first-child{margin-top:0}
+.zu{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mute)}
+.zu b{color:var(--ink);display:block}
+.lnk{min-height:28px;border:0;background:none;color:var(--mute);text-decoration:underline;padding:0 4px}
+.grp small{font-size:14px;color:var(--mute);font-weight:400}
+.row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
+.row.leer{opacity:.6}
+.nr{flex-direction:column;line-height:1;gap:1px;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;background:var(--c);text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.mid{cursor:pointer}
+.name{font-weight:600;line-height:1.2}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.dot{width:14px;height:14px;border-radius:4px;background:var(--c)}
+.dot.weg{background:transparent;border:1.5px dashed color-mix(in srgb,var(--c) 70%,var(--mute))}
+.right{display:flex;align-items:center;gap:10px}
+.cnt{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);white-space:nowrap;text-align:right}
+.cnt b{color:var(--ink);font-size:20px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:0 14px}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--go) 50%,transparent);outline-offset:2px}
+.kleb{background:var(--go);color:var(--goink);border-color:var(--go);font-weight:700}
+.kleb:disabled{background:transparent;color:var(--mute);border-color:var(--line);cursor:default}
+.used{grid-column:1/-1;margin:6px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.used li,.log li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.used li:last-child{border-bottom:0}
+.used small,.log small{color:var(--mute)}
+.mini{min-height:36px;font-size:14px;padding:0 10px}
+h2{font-size:20px;margin:28px 0 6px}
+.perm{display:grid;gap:8px}
+.pk.el .leiste,.pk.el .exrow,.pk.el .ex{opacity:.4;pointer-events:none}
+.elb{min-height:30px;font-size:13px;padding:0 10px}
+.elb[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:#fff}
+.wneu{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.wneu select{font:inherit;font-size:16px;min-height:40px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);flex:1 1 160px}
+.wk summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:17px;list-style:none}
+.wk summary::-webkit-details-marker{display:none}
+.wk summary b{font-size:22px;font-variant-numeric:tabular-nums}
+.wg{display:grid;grid-template-columns:1fr 6.5em;gap:6px 10px;align-items:center;margin-top:10px}
+.wg label{font-size:15px}
+.wg small{display:block;color:var(--mute);font-size:12px}
+.wk input{font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%;font-variant-numeric:tabular-nums}
+.wb{display:grid;grid-template-columns:1fr 5em auto;gap:6px;margin-top:6px;align-items:center}
+.wsum{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-weight:700}
+.wact{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.pk h3{margin:0 0 2px;font-size:17px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.pk h3 small{font-size:14px;font-weight:400;color:var(--mute);white-space:nowrap}
+.pk p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.leiste{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.leiste.l6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.feld{min-height:52px;padding:4px 2px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;gap:2px}
+.feld small{font-size:12px;color:var(--mute)}
+.feld b{font-size:16px}
+.feld.x{background:var(--go);border-color:var(--go);color:var(--goink)}
+.feld.x small{color:var(--goink)}
+.feld:disabled{opacity:.45;cursor:default}
+.feld.x:disabled{opacity:1}
+.exrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.exrow b{font-size:28px;min-width:2.2em;text-align:center;font-variant-numeric:tabular-nums}
+.ex li{display:flex;gap:10px;align-items:center;padding:4px 0;font-size:15px}
+.ex{list-style:none;margin:0;padding:0}
+.ex input{width:22px;height:22px;accent-color:var(--go)}
+.ex .nr0{min-width:2.6em;font-variant-numeric:tabular-nums;font-weight:600}
+.ex li.nein{color:var(--mute)}
+.log{list-style:none;margin:0;padding:0}
+.empty{color:var(--mute);font-size:15px;padding:8px 0}
+.xbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.xbar button{min-height:36px;font-size:14px;padding:0 12px;border-radius:999px;color:var(--mute)}
+.xbar button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.xbar button:disabled{cursor:default}
+.kbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
+.kbar label{font-size:14px;color:var(--mute)}
+.kbar select{font:inherit;font-size:16px;min-height:40px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);flex:1 1 160px;max-width:100%}
+.kform{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 14px}
+.kform input{font:inherit;font-size:16px;flex:1 1 160px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.danger{color:var(--warn)}
+.btnl{display:inline-flex;align-items:center;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:0 14px}
+#sync.ok{color:var(--go)}#sync.bad{color:var(--warn)}
+.hint{color:var(--mute);font-size:13px;margin-top:6px}
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.dlg{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 20px rgba(0,0,0,.2)}
+.dlg h3{margin:0 0 12px;font-size:20px;display:flex;align-items:center;gap:10px}
+.dlg label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.dlg input{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.treffer{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;min-height:44px}
+.treffer button{min-height:40px;font-size:14px}
+.treffer button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acts{display:flex;gap:8px;margin-top:12px}
+.acts button{flex:1}
+</style>
+<div class="wrap">
+<header><h1>Aufkleber</h1><div class="tot"><b id="tot">0 / 83</b>verbraucht</div></header>
+<div class="xbar" id="xbar" aria-label="Gespielte Erweiterungen"></div>
+<div class="kbar"><label for="ksel">Königreich</label><select id="ksel"></select><button id="knew" class="mini">Neues Königreich</button><button id="kren" class="mini">Umbenennen</button></div>
+<form class="kform" id="kform" hidden><input id="kname" maxlength="40" autocomplete="off" placeholder="Name"><button class="mini kleb" type="submit" id="kok">Anlegen</button><button class="mini" type="button" id="kab">Abbrechen</button></form>
+<div class="sheet" id="sheet"></div>
+<h2>Permanente Karten</h2>
+<div class="perm" id="perm"></div>
+<h2>Ruhmwertung</h2>
+<div class="wneu"><select id="wph"></select><button class="mini kleb" id="wneu">Wertung anlegen</button></div>
+<div class="perm" id="wert"></div>
+<h2>Zuletzt geklebt</h2>
+<ul class="log" id="log"></ul>
+<div class="foot">
+<button id="copy">Als Text kopieren</button>
+<button id="exp">Sicherung speichern</button>
+<label class="btnl" for="imp">Sicherung laden</label>
+<button id="expall">Alle Königreiche sichern</button><input type="file" id="imp" accept=".json,application/json" hidden>
+<button id="reset" class="danger">Dieses Königreich leeren</button>
+</div>
+<p class="hint" id="msg"></p>
+<p class="hint" id="sync">Verbinde mit deinem Konto …</p>
+</div>
+<div class="sheetbg" id="bg" hidden><div class="dlg" role="dialog" aria-modal="true">
+<h3 id="dt"></h3>
+<label for="kq">Auf welche Karte? Nummer oder Name</label>
+<input id="kq" autocomplete="off" inputmode="text" placeholder="z. B. 12, A5 oder Quarry">
+<div class="treffer" id="tr"></div>
+<div class="acts"><button id="ab">Abbrechen</button><button id="ok" class="kleb">Kleben</button></div>
+</div></div>
+<script>
+{
+const KARTEN_AMB=[["A0","WELCOME (Ambitions)","Ablauf Ambitions"],["A1","Forming Alliance","Dungeons"],["A2","Marble Quarry","Cavalry"],["A3","Exotic Garden","Land Claim"],["A4","Thief","Robber's Den"],["A5","Library"],["A6","Grand Bazaar","Palisades"],["A7","Flexibility","Commitment"],["A8","Lots of Rats","Rats"],["A9","Royal Guards","Guard Duty"],["A10","Merchant's Guild","Deconstruction"],["A11","Mausoleum","Forester's Tools"],["A12","Taxation","Happy Giving"],["A13","Advanced Mining","Strip Mine","Deep Strip Mine"],["A14","Charity","Rent a Warrior"],["A15","Barracks"],["A16","Fell Smoke","Pollution"],["A17","Clockmaking","Clock Tower"],["A18","Bank Vaults","Stone Streets"],["A19","Motivation","Pragmatism"],["A20","Troublemaker","Citizen"],["A21","Trading Network","Monopoly"],["A22","Pull a Few Strings","Call in a Favor"],["A23","Investor"],["A24","Refuge","Diplomacy","Small Embassy","Embassy"],["A25","Hostile Village","Unruly Village","Unhappy Village","Happy Village"],["A26","Valley","Farmlands","Corn Fields","Harvest"],["A27","Borderstone"],["A28","Herbal Garden"],["A29","Herb Field","Herb Cultivation","Herb Crossings","Herb Farming"]];
+const KARTEN=[[1,"Wild Grass","Plains","Farmlands","Food Barns"],[2,"Wild Grass","Plains","Farmlands","Food Barns"],[3,"Wild Grass","Plains","Farmlands","Food Barns"],[4,"Wild Grass","Plains","Farmlands","Food Barns"],[5,"Distant Mountain","Rocky Area","Quarry","Shallow Mine"],[6,"Distant Mountain","Rocky Area","Quarry","Shallow Mine"],[7,"Forest","Felled Forest","Lumberjack","Sacred Well"],[8,"Forest","Felled Forest","Lumberjack","Sacred Well"],[9,"Headquarters","Town Hall","Keep","Castle"],[10,"Trader","Bazaar","Market","Festival"],[11,"Jungle","Huge Trees","Deep Jungle","Treehouses"],[12,"River","Bridge","Stone Bridge","Explorers"],[13,"Field Worker","Servant"],[14,"Bandit","Worker"],[15,"Distant Mountain","Rocky Area","Quarry","Shallow Mine"],[16,"Bandit","Field Worker"],[17,"Hill","Chapel","Church","Cathedral"],[18,"East Cliffs","Smithy","Arsenal","Wall"],[19,"Forest","Felled Forest","Lumberjack","Sacred Well"],[20,"Swamp","Accessible Swamp","Swamp Garden","Exotic Fruit Trees"],[21,"Swamp","Accessible Swamp","Swamp Garden","Exotic Fruit Trees"],[22,"Lake","Fisherman's Cabin","Fishing Boat","Lighthouse"],[23,"STOP!","Regelhinweise"],[24,"Fertile Soil / Efficiency"],[25,"Army","Grand Army"],[26,"Treasury","Extended Treasury"],[27,"Export","Mass Export"],[28,"Volcanic Eruption","Young Forest","Ashlands"],[29,"Opportunist","Recruit","Pretend Noble","Labourer"],[30,"STOP!"],[31,"Entrepreneur","Hotel","Cozy Pub","Tavern"],[32,"Scientist","Lab","Observatory"],[33,"Engineer","Trebuchet"],[34,"Inventor","Inspired Inventor"],[35,"Distant Mountain","Rocky Area","Quarry","Shallow Mine"],[36,"Mercenary","Sir ____"],[37,"STOP!"],[38,"Strength in Numbers","Military Dominance"],[39,"Expanding Borders","Maximizer"],[40,"Loyalty","Trader"],[41,"Jester","Merchant"],[42,"Field Worker","Storage"],[43,"Mason","Stone Street","Brick Road"],[44,"Thunderstorm","Rain"],[45,"Dark Knight","Squire","Impressed Boy"],[46,"Camp","Training Grounds","Sir ____"],[47,"STOP!"],[48,"Envoy","Emissary","Diplomat","Ambassador"],[49,"Royal Architect","Bridge of Marvel"],[50,"Traveller"],[51,"Magistrate","Strategist"],[52,"Mighty Mound","Hill Settlement","Hill Village","Peak Village"],[53,"Witch","Witch Cabin"],[54,"Scribe","Architect"],[55,"Lord Aethan","Lord Nimrod"],[56,"Plague","Enemy Soldier"],[57,"Assassin","Enemy Soldier"],[58,"City Fire","Young Forest","Ashlands"],[59,"Mysterious Cave","Dungeon","Lost Civilization","Treasures"],[60,"Skilled Bandit","Worker"],[61,"Dark Prince","Squire","Impressed Boy"],[62,"Camp","Training Grounds","Sir ____"],[63,"Far Fields","Inn","Innkeeper","Wall"],[64,"Skilled Bandit","Field Worker"],[65,"Tornado","Flooding"],[66,"Young Princess","Spoiled Princess","Educated Princess"],[67,"Sickness","Crippled","Feast"],[68,"STOP!","Ruhm zählen"],[69,"Finishing Touch","Banquet"],[70,"Royal Visit","Inquisitor"],[71,"Distant Mountain","Rocky Area","Quarry","Shallow Mine"],[72,"Forest","Felled Forest","Lumberjack","Sacred Well"],[73,"West Canyon","Miners","Forced Labour","Wall"],[74,"Shore","Shipyard","Trade Ship","Trade Route"],[75,"Shore","Shipyard","Trade Ship","Trade Route"],[76,"Pirate","Skilled Ally"],[77,"Lagoon","Raft","Lush Island","Sea Gate Wall"],[78,"Statue","Monument","Obelisk","Golden Pillar"],[79,"Villa","Estate","Mansion","Palace"],[80,"Cooperation","Favor"],[81,"Aethan Estate"],[82,"Shrine","Sanctuary","Oratory","Temple"],[83,"Shrine","Sanctuary","Oratory","Temple"],[84,"Mine","Deep Mine","Ruby Mine","Diamond Mine"],[85,"Mine","Deep Mine","Ruby Mine","Diamond Mine"],[86,"Dubbing","Renovation"],[87,"Quests"],[88,"A Perfect Tower"],[89,"Deep Pit","Town Well","Prison","Pit Settlement"],[90,"Jewellery"],[91,"Build an Ark","The Ark"],[92,"____ (Name)"],[93,"Treasure Hunt","Pirate Cove","Treasure Map","Pirate Treasure"],[94,"Backstabber","Blood Curse"],[95,"Astronomer","Astrologist"],[96,"Alchemist","Potion of Strength","Healing Potion","Love Potion"],[97,"Spinning Wheel","Silk","Cloth Export","Fashion"],[98,"Compass","Navigation","Astrolabe","Calendar"],[99,"Public Punishment","Torture Device","Torture Chamber","Post-Barbaric"],[100,"Saw Mill","Wood Industry","Wood Shipment","Wood Export"],[101,"Ploughs","Farming Machines","Royal Storehouse","Larger Barns"],[102,"Fishing Ships","Fish n' Chips","Fishing Excellence","Fish Quota"],[103,"Missionary","Beekeeper"],[104,"Priest","Cardinal"],[105,"Small Hill Town","Hill Town","Large Town","City on a Hill"],[106,"Camelot"],[107,"Royal Visit","Inquisitor"],[108,"Ether Crystal"],[109,"Small Guild","Guild","Guild Hall","Grand Guild Hall"],[110,"Barn","Large Barn","Countryside","Thriving Countryside"],[111,"Manor","Large Manor","Noble Residence","Grand Residence"],[112,"Stable","Large Stable","Groom"],[113,"Horse"],[114,"Horse"],[115,"Horse"],[116,"Aric Blackwood","Eadric Shadowstrike"],[117,"Trade Relations"],[118,"Small School","School","Prominent School","Renowned School"],[119,"Trader","Bazaar","Market","Festival"],[120,"Investor"],[121,"King Alahar","Queen Jemimah"],[122,"Royal Consort"],[123,"Grand Castle","Huge Castle","Fortress","Impregnable Fortress"],[124,"Jewel Extraction","Jewel Cutting","Jewel Polishing","Jewel Exhibit"],[125,"Large Temple","Ornate Temple","Legendary Temple","Temple of Light"],[126,"Pine Forest","Fish Pond","Pond"],[127,"Boulders","Mushrooms"],[128,"Ravine","Chasm","Ancient Ruins","Excavation Site"],[129,"Hot Springs","Fountain","Canals","Sweet Water River"],[130,"Town Border","Watchtower","Double Wall","Inner Wall"],[131,"North Plains","Moat","Moat Bridge","Wall"],[132,"South Hills","Terraced Land","Wall","Windmill"],[133,"Raid","Looting","Pillaging","Plundering"],[134,"Handsome Rival","Noble Ally"],[135,"Bordering Lands","Occupation","Unruly Towns","Vassal States"],[136,"Prosperity (Erweiterung)","Hoarding","Uprising","Royal Decree"],[137,"The Water Mill (Erweiterung)","Efficient Farming","Surplus","Obsolete Farms"],[138,"Border Dispute (Erweiterung)","Espionage","Attack","Resistance"],[139,"STOP"]];
+const ST=[
+["1","Ressource Münze",10,"#c99a06"],["2","Ressource Holz",10,"#8a5a2b"],["3","Ressource Stein",5,"#7d8189"],["4","Ressource Metall",5,"#3f6f96"],["5","Ressource Schwert",5,"#b3362b"],["6","Ressource Handelsware",5,"#7b4fa0"],["7","Bleibt im Spiel",2,"#2f7d6d"],["8","Ruhm 2",5,"#d9822b"],["10","Ruhm 5",5,"#c4561d"],["11","Stichwort Ritter",1,"#4a5568"],["13k","Punktepfad FK",3,"#1f5fbf"],["16","Geläuterter Ruhm (leer)",5,"#a0712c"],
+["A2","Ressource Holz",5,"#8a5a2b"],["A5","Ressource Schwert",5,"#2b2b2b"],["A6","Ressource Handelsware",5,"#8a5236"],["A13q","Punktepfad Amb (Pokal)",1,"#b8930f"],["A16","Geläuterter Ruhm (leer)",1,"#b59a12"],["A48","Ruhm 20",1,"#b59a12"],["A63","Reiter (Tab)",3,"#b02a1e"],["A66","Beim Ausspielen: Wirf 2 Personen ab",1,"#7d8590"],
+["EB-1","Ressource Münze",2,"#c99a06"],["EB-2","Ressource Holz",2,"#8a5a2b"],["EB-3","Ressource Stein",2,"#7d8189"],["EB-4","Ressource Metall",2,"#3f6f96"],["EB-5","Ressource Schwert",4,"#2b2b2b"],["EB-6","Ressource Handelsware",2,"#8a5236"],["EB-52","Blatt",7,"#2f8f3a"],["EB-8","Ruhm 2",4,"#d9822b"],["EB-10","Ruhm 5",4,"#c4561d"],["EB-13q","Punktepfad Exp (Kompass)",1,"#b8930f"],["EB-16","Geläuterter Ruhm (leer)",1,"#a0712c"],
+["ET-51","Turnier-Kranz",25,"#2f8f3a"],["ET-5","Ressource Schwert",7,"#2b2b2b"],["ET-7","Bleibt im Spiel",1,"#7d8590"],["ET-50","Ruhm 10",1,"#b59a12"],["ET-48","Ruhm 20",1,"#b59a12"],
+["EW-52","Unkraut-Blatt",10,"#2f8f3a"],
+["EH-52","Kräuter-Blatt",10,"#2f8f3a"],
+["EM-7","Bleibt im Spiel",3,"#7d8590"],["EM-10","Ruhm 5",3,"#c4561d"],
+["EK-6","Ressource Handelsware",5,"#8a5236"],["EK-8","Ruhm 2",5,"#d9822b"],
+["EA-10","Ruhm 5",4,"#c4561d"],["EA-50","Ruhm 10",1,"#b59a12"],["EA-38","Stern",2,"#9a8f3c"],["EA-7","Bleibt im Spiel",1,"#7d8590"],["EA-11","Stichwort Ritter",2,"#4a5568"],["EA-5","Ressource Schwert",2,"#2b2b2b"],
+["EC-5","Ressource Schwert",5,"#2b2b2b"],
+["FG-13p","Punktepfad Found (Krone)",3,"#1f5fbf"],["FG-16","Geläuterter Ruhm (leer)",3,"#a0712c"],
+["FK-38","Stern",10,"#9a8f3c"],["FK-62","Trank (Flasche)",7,"#2f7fb8"],["FK-2","Ressource Holz",3,"#8a5a2b"],["FK-7","Bleibt im Spiel",3,"#7d8590"],
+["FS-62","Trank (Flasche)",10,"#2f7fb8"],["FS-4","Ressource Metall",5,"#3f6f96"],["FS-6","Ressource Handelsware",5,"#8a5236"],["FS-60","Tab (Reiter, grau)",1,"#7d8590"],
+["AB-5","Ressource Schwert",5,"#2b2b2b"],["AB-13j","Punktepfad FKA (Wappen)",1,"#a8322a"],["AB-16","Geläuterter Ruhm (leer)",1,"#b59a12"],["AB-53","Tab (grün, 2 Symbole)",1,"#2f5d3a"],["AB-38","Stern",5,"#9a8f3c"],["AB-54","Spiele Cerapter von überall",1,"#7d8590"],["AB-55","Rüstung",1,"#9a5a2b"],["AB-56","Krone",6,"#d6457a"],["AB-57","Buch (magisch)",6,"#5b3fa0"],
+["AB-86a","Authority: 1 Person abwerfen, 1 Ressource",1,"#7d8590"],["AB-86b","Friendship: Andere Personen bleiben im Spiel",1,"#7d8590"],["AB-87a","Alchemy: 6 Münzen",1,"#7d8590"],["AB-87b","Conjure: 3 Metall oder 3 Handelsware",1,"#7d8590"],["AB-88a","Fireball: 4 Schwerter",1,"#7d8590"],["AB-88b","Transform: statt anderer Karte abwerfen",1,"#7d8590"],["AB-89a","Summon: magische Karte aus Ablage spielen",1,"#7d8590"],["AB-89b","Wonders: 1 Ressource je magische Karte",1,"#7d8590"],
+["DL-1","Ressource Münze",4,"#c99a06"],["DL-2","Ressource Holz",2,"#8a5a2b"],["DL-3","Ressource Stein",2,"#7d8189"],["DL-4","Ressource Metall",2,"#3f6f96"],["DL-5","Ressource Schwert",2,"#2b2b2b"],["DL-6","Ressource Handelsware",2,"#8a5236"],["DL-8","Ruhm 2",5,"#d9822b"],["DL-12","Entdecke 1 Expedition (139/140/141/142)",1,"#7d8590"],["DL-13a","Punktepfad Dist (Schiff)",2,"#2f7fb8"],["DL-16","Geläuterter Ruhm (leer)",3,"#b59a12"]];
+const GR=[["G","Grundspiel",0],["A","Ambitionen",0],["EB","Erforschungen: Basis",0],["ET","Turnier (Tournament)",1],["EW","Unkraut (Weed)",1],["EH","Kräuter (Herb)",1],["EM","Steinmetz (Mason)",1],["EK","Kunst (Artistry)",1],["EA","Apotheke (Apothecary)",1],["EC","Akademie (Academy)",1],["FG","Foundations: allgemein",0],["FK","Kirche (Church)",0],["FS","Wissenschaft (Science)",1],["AB","Abenteuer (Adventures)",0],["DL","Ferne Länder (Distant Lands)",0]];
+const grp=id=>id.includes("-")?id.split("-")[0]:id.startsWith("A")?"A":"G";
+const anz=id=>id.includes("-")?id.split("-")[1]:id.startsWith("A")?id.slice(1):id;
+const tag=id=>grp(id)==="A"?"Amb":grp(id)==="AB"?"Abt":grp(id)==="DL"?"Fern":id.startsWith("E")?"Exp":id.startsWith("F")?"Fnd":"";
+const nrHtml=id=>esc(anz(id))+(tag(id)?'<small style="font-size:9px;font-weight:600">'+tag(id)+'</small>':"");
+const ERW=[["G","Grundspiel",["G"]],["A","Ambitionen",["A"]],["E","Erforschungen",["EB","ET","EW","EH","EM","EK","EA","EC"]],["F","Foundations",["FG","FK","FS"]],["AB","Abenteuer",["AB"]],["DL","Ferne Länder",["DL"]]];
+const erwVon=g=>(ERW.find(x=>x[2].includes(g))||ERW[0])[0];
+const aktivErw=x=>x==="G"||(Array.isArray(S.x)?S.x.includes(x):(gs=>S.f.some(f=>gs.includes(f))||S.e.some(e=>gs.includes(grp(e.s))))((ERW.find(r=>r[0]===x)||[,,[]])[2]));
+const an=g=>aktivErw(erwVon(g));
+const frei=g=>{const x=GR.find(r=>r[0]===g);return !x||!x[2]||S.f.includes(g)};
+const K=new Map([...KARTEN,...KARTEN_AMB].map(k=>[String(k[0]),k.slice(1)]));
+const KEY="kl-aufkleber-grundspiel-v1";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const gueltig=x=>x&&Array.isArray(x.e)&&x.e.every(e=>e&&typeof e.i==="string"&&ST.some(s=>s[0]===e.s));
+const permNeu=p=>{p=p&&typeof p==="object"?p:{};const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));return{a:n(p.a,10),s:n(p.s,12),x:n(p.x,9999),xe:Array.isArray(p.xe)?p.xe.filter(v=>typeof v==="number"):[],el:Array.isArray(p.el)?p.el.filter(v=>["a","s","x"].includes(v)):[]}};
+const zahl=v=>{const n=Math.round(+String(v).replace(",","."));return Number.isFinite(n)?Math.max(-9999,Math.min(9999,n)):0};
+const wNeu=w=>Array.isArray(w)?w.filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||Math.random().toString(36).slice(2)),ph:String(x.ph||"G"),k:zahl(x.k),n:zahl(x.n),p:zahl(x.p),e:zahl(x.e),b:Array.isArray(x.b)?x.b.filter(y=>y&&typeof y==="object").map(y=>({n:String(y.n||"").slice(0,60),w:zahl(y.w)})):[],t:String(x.t||"")})):[];
+const wSumme=w=>w.k-Math.abs(w.n)+w.p+w.e+w.b.reduce((a,y)=>a+y.w,0);
+const neu=d=>{const r={e:d.e.map(e=>({...e})),f:Array.isArray(d.f)?d.f.filter(g=>typeof g==="string"):[],p:permNeu(d.p),w:wNeu(d.w)};if(Array.isArray(d.x))r.x=d.x.filter(g=>typeof g==="string");return r};
+let S={e:[],f:[]};
+let KL={liste:[{id:"grundspiel",name:"Königreich 1"}],aktiv:"grundspiel"};
+try{const r=JSON.parse(localStorage.getItem("kl-koenigreiche-index")||"null");if(r&&Array.isArray(r.liste)&&r.liste.length)KL=r}catch(_){}
+const lkey=id=>id==="grundspiel"?KEY:KEY+":"+id;
+const ladeLokal=id=>{S={e:[],f:[]};try{const r=JSON.parse(localStorage.getItem(lkey(id))||"null");if(gueltig(r))S=neu(r)}catch(_){}};
+if(!KL.liste.some(k=>k.id===KL.aktiv))KL.aktiv=KL.liste[0].id;
+ladeLokal(KL.aktiv);
+let ref=null,dbRef=null,idxRef=null,abo=null,dbOk=false,schreibt=Promise.resolve();
+const kname=()=>(KL.liste.find(k=>k.id===KL.aktiv)||{}).name||"";
+function kRender(){
+ document.getElementById("ksel").innerHTML=KL.liste.map(k=>`<option value="${esc(k.id)}"${k.id===KL.aktiv?" selected":""}>${esc(k.name)}</option>`).join("");
+}
+const idxSpeichern=()=>{try{localStorage.setItem("kl-koenigreiche-index",JSON.stringify(KL))}catch(_){}
+ if(idxRef){const d={liste:KL.liste.map(k=>({...k})),aktiv:KL.aktiv};schreibt=schreibt.then(()=>idxRef.set(d)).catch(()=>{});}};
+const sync=(t,c)=>{const el=document.getElementById("sync");el.textContent=t;el.className="hint "+(c||"")};
+const save=()=>{
+ try{localStorage.setItem(lkey(KL.aktiv),JSON.stringify(S))}catch(_){}
+ if(!ref)return;
+ const r=ref;
+ const daten={e:S.e.map(e=>({...e})),f:[...S.f],p:JSON.parse(JSON.stringify(permNeu(S.p))),w:JSON.parse(JSON.stringify(wNeu(S.w))),...(Array.isArray(S.x)?{x:[...S.x]}:{}),geaendert:new Date().toISOString()};
+ schreibt=schreibt.then(()=>r.set(daten)).then(()=>sync("Im Konto gespeichert, auf jedem Gerät verfügbar.","ok")).catch(()=>sync("Speichern im Konto fehlgeschlagen. Stand ist nur lokal, bitte Sicherung speichern.","bad"));
+};
+(async()=>{
+ let fertig=false;
+ const t=setTimeout(()=>{if(!fertig)sync("Konto nicht erreichbar. Stand wird nur lokal gespeichert, bitte Sicherung speichern.","bad")},10000);
+ const db=await window.claude?.use?.("db");
+ if(!db){fertig=true;clearTimeout(t);sync("Konto-Speicher hier nicht verfügbar. Stand wird nur lokal gespeichert, bitte Sicherung speichern.","bad");return;}
+ dbRef=db;idxRef=db.doc("meta/koenigreiche");
+ try{const ix=await idxRef.get();const d=ix.exists?ix.data():null;
+  if(d&&Array.isArray(d.liste)&&d.liste.length&&d.liste.every(k=>k&&typeof k.id==="string"&&typeof k.name==="string")){KL={liste:d.liste.map(k=>({id:k.id,name:k.name})),aktiv:d.liste.some(k=>k.id===d.aktiv)?d.aktiv:d.liste[0].id};try{localStorage.setItem("kl-koenigreiche-index",JSON.stringify(KL))}catch(_){}}
+  else idxSpeichern();
+ }catch(_){}
+ fertig=true;clearTimeout(t);
+ wechsle(KL.aktiv,true);
+})();
+function wechsle(id,start){
+ if(abo){try{abo()}catch(_){}abo=null}
+ KL.aktiv=id;if(!start)idxSpeichern();
+ ladeLokal(id);offen=null;kRender();render();
+ if(!dbRef)return;
+ ref=dbRef.doc("stand/"+id);
+ const meinRef=ref;let erst=true;
+ abo=ref.onSnapshot(snap=>{
+  if(meinRef!==ref)return;
+  const d=snap.exists?snap.data():null;
+  if(erst&&!snap.metadata.fromCache){
+   erst=false;
+   if(!gueltig(d)){if(S.e.length)save();else sync("Im Konto gespeichert, auf jedem Gerät verfügbar.","ok");return;}
+  }
+  if(gueltig(d)&&!snap.metadata.hasPendingWrites){S=neu(d);try{localStorage.setItem(lkey(id),JSON.stringify(S))}catch(_){};render();if(!snap.metadata.fromCache)sync("Im Konto gespeichert, auf jedem Gerät verfügbar.","ok");}
+ },()=>{sync("Konto-Speicher nicht lesbar. Stand wird nur lokal gespeichert.","bad")});
+}
+let kModus=null;
+const kForm=document.getElementById("kform"),kIn=document.getElementById("kname");
+document.getElementById("ksel").onchange=e=>wechsle(e.target.value);
+document.getElementById("knew").onclick=()=>{kModus="neu";kIn.value="Königreich "+(KL.liste.length+1);document.getElementById("kok").textContent="Anlegen";kForm.hidden=false;kIn.focus();kIn.select()};
+document.getElementById("kren").onclick=()=>{kModus="ren";kIn.value=kname();document.getElementById("kok").textContent="Speichern";kForm.hidden=false;kIn.focus();kIn.select()};
+document.getElementById("kab").onclick=()=>{kForm.hidden=true};
+kForm.onsubmit=e=>{e.preventDefault();const n=kIn.value.trim().slice(0,40);if(!n)return;kForm.hidden=true;
+ if(kModus==="ren"){KL.liste.find(k=>k.id===KL.aktiv).name=n;idxSpeichern();kRender();msg("Umbenannt.");return;}
+ const id="k"+Date.now().toString(36);KL.liste.push({id,name:n});wechsle(id);msg("„"+n+"“ angelegt. Das vorige Königreich bleibt gespeichert, du kannst oben jederzeit zurückwechseln.");};
+let offen=null,akt=null,wahl=null,resetArm=0;
+const ziel=k=>k==="S"?"Schachtel":k==null?"ohne Karte":String(k).startsWith("X:")?"Karte "+String(k).slice(2):"Karte "+k+(K.has(String(k))?" · "+K.get(String(k))[0]:"");
+const nutz=id=>S.e.filter(e=>e.s===id);
+const ARMEE=[1,4,7,10,14,19,25,32,40,"135"],SCHATZ=[1,2,3,5,7,10,14,19,25,32,40,"→"];
+const EXP=[[10,"Aufkleber 1/2/3 auf 1 Land"],[20,"Aufkleber 7 auf 1 Person"],[30,"Erkunde Ritterschlag (86)"],[40,"Aufkleber 4/5/6 auf 1 Gebäude"],[55,"Aufkleber 2/3/4/5 auf 1 Freund-Karte"],[75,"Aufkleber 10 auf eine Karte deiner Wahl"],[100,"Weiter (Pfeil)"]];
+function leiste(k,werte,n,sym,mehr){
+ return werte.map((w,i)=>{const x=i<n,akt=i===n||i===n-1;return `<button class="feld${x?" x":""}" data-pl="${k}" data-pi="${i}" ${akt?"":"disabled"} aria-label="Feld ${i+1}"><small>${i+1} ${sym}</small><b>${typeof w==="number"?w:esc(w)}</b></button>`}).join("");
+}
+const wert=(w,n)=>{let v=0;for(let i=0;i<n;i++)if(typeof w[i]==="number")v=w[i];return v};
+let wOffen=null,wDelArm=null;
+function wRender(){
+ S.w=wNeu(S.w);const P=permNeu(S.p);
+ const aktiv=ERW.filter(([k])=>aktivErw(k));
+ const sel=document.getElementById("wph"),alt=sel.value;
+ sel.innerHTML=aktiv.map(([k,n])=>`<option value="${k}">Nach ${esc(n)}</option>`).join("");
+ if(aktiv.some(x=>x[0]===alt))sel.value=alt;else if(aktiv.length)sel.value=aktiv[aktiv.length-1][0];
+ const pv=["a","s"].filter(k=>!P.el.includes(k)).reduce((a,k)=>a+(k==="a"?wert(ARMEE,P.a):wert(SCHATZ,P.s)),0);
+ const ev=["a","s"].filter(k=>P.el.includes(k)).reduce((a,k)=>a+(k==="a"?wert(ARMEE,P.a):wert(SCHATZ,P.s)),0);
+ const nm=k=>(ERW.find(x=>x[0]===k)||[,"?"])[1];
+ const f=(w,key,lab,hint)=>`<label for="w${key}${w.id}">${lab}${hint?`<small>${hint}</small>`:""}</label><input id="w${key}${w.id}" inputmode="numeric" data-wf="${key}" data-wid="${w.id}" value="${w[key]}">`;
+ document.getElementById("wert").innerHTML=S.w.length?S.w.map((w,i)=>`<details class="pk wk"${wOffen===w.id||(wOffen===null&&i===S.w.length-1)?" open":""} data-wd="${w.id}"><summary><span>Nach ${esc(nm(w.ph))} <small style="font-weight:400;color:var(--mute);font-size:13px">${esc(w.t)}</small></span><b>${wSumme(w)}</b></summary>
+ <div class="wg">${f(w,"k","Karten","Ruhm aller Karten im Königreich")}${f(w,"n","Negative Karten","wird abgezogen")}${f(w,"p","Permanente Karten",`Armee + Schatzhaus, ohne eliminierte: ${pv} <button class="mini lnk" data-wvor="p" data-wid="${w.id}">übernehmen</button>`)}${f(w,"e","Eliminierte Karten",ev?`eliminierte Permanente: ${ev} <button class="mini lnk" data-wvor="e" data-wid="${w.id}">übernehmen</button>`:"")}</div>
+ <div style="margin-top:10px;font-size:15px">Besondere Karten</div>
+ ${w.b.map((y,j)=>`<div class="wb"><input aria-label="Name" data-wbn="${j}" data-wid="${w.id}" value="${esc(y.n)}" placeholder="Karte"><input aria-label="Ruhm" inputmode="numeric" data-wbw="${j}" data-wid="${w.id}" value="${y.w}"><button class="mini" data-wbdel="${j}" data-wid="${w.id}" aria-label="Entfernen">✕</button></div>`).join("")}
+ <div class="wact"><button class="mini" data-wbadd="${w.id}">+ Besondere Karte</button><button class="mini danger" data-wdel="${w.id}">${wDelArm===w.id?"Wirklich löschen?":"Wertung löschen"}</button></div>
+ <div class="wsum"><span>Gesamt</span><span>${wSumme(w)} Ruhm</span></div></details>`).join(""):`<p class="empty">Noch keine Wertung. Wähle oben, nach welchem Teil du wertest, und tippe auf „Wertung anlegen“.</p>`;
+}
+function permRender(){
+ const P=S.p=permNeu(S.p);
+ const elb=k=>`<button class="mini elb" data-pel="${k}" aria-pressed="${P.el.includes(k)}">${P.el.includes(k)?"Eliminiert":"Eliminieren"}</button>`;
+ const cls=k=>"pk"+(P.el.includes(k)?" el":"");
+ const ex=EXP.map(([t,txt])=>{const ok=P.x>=t,c=P.xe.includes(t);return `<li class="${ok||c?"":"nein"}"><input type="checkbox" id="xe${t}" data-xe="${t}" ${c?"checked":""} ${ok||c?"":"disabled"}><label for="xe${t}"><span class="nr0">${t}</span> ${esc(txt)}</label></li>`}).join("");
+ document.getElementById("perm").innerHTML=
+ `<div class="${cls("a")}"><h3>25 · Armee<small>${wert(ARMEE,P.a)} Ruhm · ${P.a}/10 ${elb("a")}</small></h3><p>${P.a<10?"Nächstes Feld kostet "+(P.a+1)+" Schwerter.":"Leiste voll: Vasallenstaat (135) erkunden und wenden."}</p><div class="leiste">${leiste("a",ARMEE,P.a,"⚔")}</div></div>`+
+ `<div class="${cls("s")}"><h3>26 · Schatzhaus<small>${wert(SCHATZ,P.s)} Ruhm · ${P.s}/12 ${elb("s")}</small></h3><p>${P.s<12?"Nächstes Feld kostet "+(P.s+1)+" Münzen.":"Leiste voll: Karte wenden."}</p><div class="leiste l6">${leiste("s",SCHATZ,P.s,"●")}</div></div>`+
+ `<div class="${cls("x")}"><h3>27 · Export<small>${P.x} Fässer ${elb("x")}</small></h3><div class="exrow"><button class="mini" data-xa="-1">−1</button><b>${P.x}</b><button class="mini" data-xa="1">+1</button><button class="mini" data-xa="5">+5</button><button class="mini" data-xa="10">+10</button></div><ul class="ex">${ex}</ul></div>`;
+}
+function render(){
+ permRender();wRender();
+ document.getElementById("xbar").innerHTML=ERW.map(([k,n])=>`<button class="mini" data-erw="${k}" aria-pressed="${aktivErw(k)}"${k==="G"?" disabled":""}>${esc(n)}</button>`).join("");
+ const sicht=ST.filter(x=>an(grp(x[0]))&&frei(grp(x[0])));
+ document.getElementById("tot").textContent=sicht.reduce((a,x)=>a+nutz(x[0]).length,0)+" / "+sicht.reduce((a,x)=>a+x[2],0);
+ const zeile=([id,name,n,c])=>{
+  const u=nutz(id),rest=n-u.length;
+  const dots=Array.from({length:n},(_,i)=>`<span class="dot${i>=rest?" weg":""}"></span>`).join("");
+  const list=offen===id?`<ul class="used">${u.length?u.map(e=>`<li><span>${esc(ziel(e.k))} <small>${esc(e.t)}</small></span><button class="mini" data-undo="${e.i}">Lösen</button></li>`).join(""):`<li><small>Noch keiner geklebt.</small></li>`}</ul>`:"";
+  return `<div class="row${rest?"":" leer"}" style="--c:${c}"><div class="nr">${nrHtml(id)}</div><div class="mid" data-open="${id}"><div class="name">${esc(name)}</div><div class="dots">${dots}</div></div><div class="right"><div class="cnt"><b>${rest}</b> übrig</div><button class="kleb" data-k="${id}" ${rest?"":"disabled"}>Kleben</button></div>${list}</div>`;
+ };
+ document.getElementById("sheet").innerHTML=GR.filter(([g])=>an(g)).map(([g,titel,sperr])=>{const l=ST.filter(x=>grp(x[0])===g),n=l.reduce((a,s)=>a+s[2],0),u=l.reduce((a,s)=>a+nutz(s[0]).length,0);
+  if(!frei(g))return `<div class="zu"><span><b>${esc(titel)}</b><small>${n} Sticker, noch gesperrt</small></span><button class="mini" data-frei="${g}">Freischalten</button></div>`;
+  const sp=sperr&&!u?` <button class="mini lnk" data-sperr="${g}">Sperren</button>`:"";
+  return `<h2 class="grp">${esc(titel)}<small>${u} / ${n} verbraucht${sp}</small></h2>`+l.map(zeile).join("")}).join("");
+ const L=S.e.slice(-8).reverse();
+ document.getElementById("log").innerHTML=L.length?L.map(e=>{const s=ST.find(x=>x[0]===e.s);return `<li><span><b>${esc(anz(e.s))}</b>${tag(e.s)?" "+tag(e.s):""} ${esc(s?s[1]:"")} → ${esc(ziel(e.k))} <small>${esc(e.t)}</small></span><button class="mini" data-undo="${e.i}">Lösen</button></li>`}).join(""):`<li class="empty">Noch nichts geklebt. Tippe bei einem Aufkleber auf „Kleben“.</li>`;
+}
+function treffer(){
+ const q=document.getElementById("kq").value.trim().toLowerCase();
+ let t=[];
+ const Q=q.toUpperCase();
+ if(/^a?\d+$/.test(q)){if(K.has(Q))t=[Q];}
+ else if(q.length>=2){for(const [n,names] of K){if(names.some(x=>x.toLowerCase().includes(q)))t.push(n);if(t.length>=8)break;}}
+ if(t.length===1&&/^a?\d+$/.test(q))wahl=t[0];
+ else if(wahl!=="S"&&wahl!==null&&!String(wahl).startsWith("X:")&&!t.includes(wahl))wahl=null;
+ const b=[...t.map(n=>[n,n+" · "+K.get(n).join(" / ")])];
+ const frei_=document.getElementById("kq").value.trim();
+ if(frei_&&frei_.length<=24&&!K.has(Q)){b.push(["X:"+frei_,"Karte „"+frei_+"“"]);if(String(wahl).startsWith("X:")&&wahl!=="X:"+frei_)wahl=null;}
+ b.push(["S","Schachtel"],["N","ohne Karte"]);
+ document.getElementById("tr").innerHTML=b.map(([v,l])=>`<button data-w="${v}" class="${String(wahl??"N")===String(v)?"sel":""}">${esc(l)}</button>`).join("");
+}
+function oeffnen(id){
+ akt=id;wahl=null;const s=ST.find(x=>x[0]===id);
+ document.getElementById("dt").innerHTML=`<span class="nr" style="--c:${s[3]}">${nrHtml(id)}</span>${esc(s[1])}`;
+ document.getElementById("kq").value="";treffer();
+ document.getElementById("bg").hidden=false;
+ setTimeout(()=>document.getElementById("kq").focus(),50);
+}
+const zu=()=>{document.getElementById("bg").hidden=true;akt=null};
+function kleben(){
+ if(!akt)return;
+ const s=ST.find(x=>x[0]===akt);if(nutz(akt).length>=s[2])return zu();
+ const d=new Date();
+ S.e.push({i:Date.now().toString(36)+Math.random().toString(36).slice(2,5),s:akt,k:wahl,t:d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})});
+ save();zu();render();
+}
+document.addEventListener("change",ev=>{
+ const t=ev.target;if(!t.dataset||!t.dataset.wid)return;
+ const w=(S.w||[]).find(x=>x.id===t.dataset.wid);if(!w)return;wOffen=w.id;
+ if(t.dataset.wf)w[t.dataset.wf]=zahl(t.value);
+ else if(t.dataset.wbn!=null&&w.b[+t.dataset.wbn])w.b[+t.dataset.wbn].n=t.value.slice(0,60);
+ else if(t.dataset.wbw!=null&&w.b[+t.dataset.wbw])w.b[+t.dataset.wbw].w=zahl(t.value);
+ else return;
+ save();
+ const d=t.closest("details"),sum=wSumme(w);
+ if(d){d.querySelector("summary b").textContent=sum;d.querySelector(".wsum span:last-child").textContent=sum+" Ruhm";}
+ if(t.dataset.wf||t.dataset.wbw!=null)t.value=t.dataset.wf?w[t.dataset.wf]:w.b[+t.dataset.wbw].w;
+});
+document.addEventListener("toggle",ev=>{const d=ev.target;if(d.dataset&&d.dataset.wd&&d.open)wOffen=d.dataset.wd},true);
+document.addEventListener("click",ev=>{
+ const b=ev.target.closest("[data-k],[data-open],[data-undo],[data-w],[data-frei],[data-sperr],[data-erw],[data-pl],[data-xa],[data-xe],[data-pel],[data-wvor],[data-wbadd],[data-wbdel],[data-wdel],#wneu");
+ if(!b)return;
+ if(b.dataset.k)oeffnen(b.dataset.k);
+ else if(b.dataset.open){offen=offen===b.dataset.open?null:b.dataset.open;render();}
+ else if(b.dataset.undo){S.e=S.e.filter(e=>e.i!==b.dataset.undo);save();render();}
+ else if(b.id==="wneu"){const d=new Date();const w={id:Date.now().toString(36),ph:document.getElementById("wph").value||"G",k:0,n:0,p:0,e:0,b:[],t:d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})};S.w=[...wNeu(S.w),w];wOffen=w.id;save();render();}
+ else if(b.dataset.pel){const P=S.p=permNeu(S.p),k=b.dataset.pel;P.el=P.el.includes(k)?P.el.filter(x=>x!==k):[...P.el,k];save();render();}
+ else if(b.dataset.wvor){const w=S.w.find(x=>x.id===b.dataset.wid);if(!w)return;const P=permNeu(S.p);const ks=["a","s"].filter(k=>b.dataset.wvor==="p"?!P.el.includes(k):P.el.includes(k));w[b.dataset.wvor]=ks.reduce((a,k)=>a+(k==="a"?wert(ARMEE,P.a):wert(SCHATZ,P.s)),0);wOffen=w.id;save();render();}
+ else if(b.dataset.wbadd){const w=S.w.find(x=>x.id===b.dataset.wbadd);if(!w)return;w.b.push({n:"",w:0});wOffen=w.id;save();render();const ins=document.querySelectorAll(`[data-wbn][data-wid="${w.id}"]`);ins[ins.length-1]?.focus();}
+ else if(b.dataset.wbdel){const w=S.w.find(x=>x.id===b.dataset.wid);if(!w)return;w.b.splice(+b.dataset.wbdel,1);wOffen=w.id;save();render();}
+ else if(b.dataset.wdel){const id=b.dataset.wdel;if(wDelArm!==id){wDelArm=id;wOffen=id;render();setTimeout(()=>{if(wDelArm===id){wDelArm=null;render()}},4000);return;}wDelArm=null;S.w=S.w.filter(x=>x.id!==id);wOffen=null;save();render();}
+ else if(b.dataset.pl){const P=S.p=permNeu(S.p),k=b.dataset.pl,i=+b.dataset.pi;P[k]=i<P[k]?i:i+1;save();render();}
+ else if(b.dataset.xa){const P=S.p=permNeu(S.p);P.x=Math.max(0,P.x+(+b.dataset.xa));save();render();}
+ else if(b.dataset.xe){const P=S.p=permNeu(S.p),t=+b.dataset.xe;P.xe=b.checked?[...new Set([...P.xe,t])]:P.xe.filter(v=>v!==t);save();render();}
+ else if(b.dataset.erw){const k=b.dataset.erw;if(k==="G")return;const cur=ERW.slice(1).map(x=>x[0]).filter(aktivErw);S.x=cur.includes(k)?cur.filter(x=>x!==k):[...cur,k];save();render();
+  if(!S.x.includes(k)){const n=S.e.filter(e=>erwVon(grp(e.s))===k).length;msg(n?"Ausgeblendet. Die "+n+" geklebten Sticker bleiben gespeichert und erscheinen wieder, wenn du die Erweiterung aktivierst.":"Erweiterung ausgeblendet.")}else msg("");}
+ else if(b.dataset.frei){if(!S.f.includes(b.dataset.frei))S.f.push(b.dataset.frei);save();render();}
+ else if(b.dataset.sperr){S.f=S.f.filter(g=>g!==b.dataset.sperr);save();render();}
+ else if(b.dataset.w){const v=b.dataset.w;wahl=v==="N"?null:v;treffer();}
+});
+document.getElementById("kq").addEventListener("input",treffer);
+document.getElementById("kq").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();kleben();}});
+document.getElementById("ok").onclick=kleben;
+document.getElementById("ab").onclick=zu;
+document.getElementById("bg").addEventListener("click",e=>{if(e.target.id==="bg")zu()});
+const msg=t=>{document.getElementById("msg").textContent=t};
+document.getElementById("copy").onclick=async()=>{
+ const z=["Aufkleber: "+S.e.length+" von "+SUM+" verbraucht",""];
+ for(const [id,name,n] of ST){const u=nutz(id);if(!frei(grp(id)))continue;z.push((tag(id)?tag(id)+" ":"")+anz(id)+" "+name+": "+(n-u.length)+" von "+n+" übrig"+(u.length?" ("+u.map(e=>ziel(e.k)).join(", ")+")":""));}
+ try{await navigator.clipboard.writeText(z.join("\n"));msg("Kopiert.")}catch(_){msg("Kopieren nicht möglich in dieser Ansicht.")}
+};
+document.getElementById("reset").onclick=e=>{
+ const b=e.currentTarget;
+ if(Date.now()-resetArm<4000){S={e:[],f:[],p:permNeu(),w:[],x:Array.isArray(S.x)?S.x:ERW.slice(1).map(x=>x[0]).filter(aktivErw)};save();render();b.textContent="Dieses Königreich leeren";resetArm=0;msg("Zurückgesetzt.");return;}
+ resetArm=Date.now();b.textContent="Wirklich? Nochmal tippen";setTimeout(()=>{if(Date.now()-resetArm>=4000)b.textContent="Dieses Königreich leeren"},4100);
+};
+async function speichereDatei(name,json){
+ try{const dl=await window.claude?.use?.("downloads");if(dl){await dl.save({filename:name,data:new Blob([json],{type:"application/json"})});return true}}catch(_){}
+ try{const u=URL.createObjectURL(new Blob([json],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);return true}catch(_){}
+ try{await navigator.clipboard.writeText(json);msg("Datei-Speichern nicht möglich, Sicherung stattdessen in die Zwischenablage kopiert.");return false}catch(_){}
+ msg("Sicherung konnte nicht gespeichert werden.");return false;
+}
+const datum=()=>new Date().toISOString().slice(0,10);
+document.getElementById("expall").onclick=async()=>{
+ const staende={};
+ for(const k of KL.liste){let d=null;
+  if(dbRef){try{const g=await dbRef.doc("stand/"+k.id).get();if(g.exists)d=g.data()}catch(_){}}
+  if(!d){try{d=JSON.parse(localStorage.getItem(lkey(k.id))||"null")}catch(_){}}
+  if(k.id===KL.aktiv)d=S;
+  if(gueltig(d))staende[k.id]=neu(d);}
+ const json=JSON.stringify({art:"kl-aufkleber-alle",version:1,gespeichert:new Date().toISOString(),liste:KL.liste,aktiv:KL.aktiv,staende},null,1);
+ if(await speichereDatei("aufkleber-alle-koenigreiche-"+datum()+".json",json))msg("Alle "+KL.liste.length+" Königreiche gesichert.");
+};
+document.getElementById("exp").onclick=async()=>{
+ const json=JSON.stringify({art:"kl-aufkleber-grundspiel",version:1,gespeichert:new Date().toISOString(),koenigreich:kname(),e:S.e,f:S.f,x:S.x,p:S.p,w:S.w},null,1);
+ const name="aufkleber-"+kname().replace(/[^\wäöüÄÖÜß-]+/g,"-")+"-"+new Date().toISOString().slice(0,10)+".json";
+ if(await speichereDatei(name,json))msg("Sicherung gespeichert.");
+};
+let geladen=null;
+document.getElementById("imp").onchange=async ev=>{
+ const f=ev.target.files[0];ev.target.value="";if(!f)return;
+ try{const d=JSON.parse(await f.text());
+  if(d&&d.art==="kl-aufkleber-alle"&&Array.isArray(d.liste)&&d.staende&&typeof d.staende==="object"){
+   const liste=d.liste.filter(k=>k&&typeof k.id==="string"&&/^[\w-]{1,40}$/.test(k.id)&&typeof k.name==="string").map(k=>({id:k.id,name:k.name.slice(0,40)}));
+   if(!liste.length)throw 0;
+   msg("Sicherung mit "+liste.length+" Königreichen gelesen.");
+   const b=document.createElement("button");b.className="mini kleb";b.textContent="Alle Königreiche ersetzen";b.style.marginLeft="8px";
+   b.onclick=async()=>{for(const k of liste){const st=gueltig(d.staende[k.id])?neu(d.staende[k.id]):{e:[],f:[]};try{localStorage.setItem(lkey(k.id),JSON.stringify(st))}catch(_){}
+     if(dbRef){try{await dbRef.doc("stand/"+k.id).set(JSON.parse(JSON.stringify({...st,geaendert:new Date().toISOString()})))}catch(_){}}}
+    KL={liste,aktiv:liste.some(k=>k.id===d.aktiv)?d.aktiv:liste[0].id};idxSpeichern();wechsle(KL.aktiv,true);msg("Alle Königreiche geladen.")};
+   document.getElementById("msg").append(b);return;
+  }
+  if(!gueltig(d))throw 0;geladen=neu(d);
+  msg("Sicherung mit "+geladen.e.length+" Aufklebern gelesen.");
+  const b=document.createElement("button");b.className="mini kleb";b.textContent="Aktuellen Stand ersetzen";b.style.marginLeft="8px";
+  b.onclick=()=>{S=geladen;geladen=null;save();render();msg("Sicherung geladen.")};
+  document.getElementById("msg").append(b);
+ }catch(_){msg("Diese Datei ist keine gültige Sicherung.")}
+};
+kRender();render();
+}
+</script>
