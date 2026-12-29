@@ -177,7 +177,7 @@ const K=new Map([...KARTEN,...KARTEN_AMB].map(k=>[String(k[0]),k.slice(1)]));
 const KEY="kl-aufkleber-grundspiel-v1";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gueltig=x=>x&&Array.isArray(x.e)&&x.e.every(e=>e&&typeof e.i==="string"&&ST.some(s=>s[0]===e.s));
-const permNeu=p=>{p=p&&typeof p==="object"?p:{};const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));return{a:n(p.a,10),s:n(p.s,12),sp:n(p.sp,8),ni:n(p.ni,8),nix:Array.isArray(p.nix)?[...new Set(p.nix.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.ni,8)},(_,i)=>i),nie:!!p.nie,x:n(p.x,9999),xe:Array.isArray(p.xe)?p.xe.filter(v=>typeof v==="number"):[],el:Array.isArray(p.el)?p.el.filter(v=>["a","s","x","sp","ni"].includes(v)):[]}};
+const permNeu=p=>{p=p&&typeof p==="object"?p:{};const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));return{a:n(p.a,10),s:n(p.s,12),sp:n(p.sp,8),ni:n(p.ni,8),spx:Array.isArray(p.spx)?[...new Set(p.spx.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.sp,8)},(_,i)=>i),nix:Array.isArray(p.nix)?[...new Set(p.nix.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.ni,8)},(_,i)=>i),nie:!!p.nie,x:n(p.x,9999),xe:Array.isArray(p.xe)?p.xe.filter(v=>typeof v==="number"):[],el:Array.isArray(p.el)?p.el.filter(v=>["a","s","x","sp","ni"].includes(v)):[]}};
 const zahl=v=>{const n=Math.round(+String(v).replace(",","."));return Number.isFinite(n)?Math.max(-9999,Math.min(9999,n)):0};
 const wNeu=w=>Array.isArray(w)?w.filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||Math.random().toString(36).slice(2)),ph:String(x.ph||"G"),k:zahl(x.k),n:zahl(x.n),p:zahl(x.p),e:zahl(x.e),b:Array.isArray(x.b)?x.b.filter(y=>y&&typeof y==="object").map(y=>({n:String(y.n||"").slice(0,60),w:zahl(y.w)})):[],t:String(x.t||"")})):[];
 const wSumme=w=>w.k-Math.abs(w.n)+w.p+w.e+w.b.reduce((a,y)=>a+y.w,0);
@@ -246,7 +246,7 @@ kForm.onsubmit=e=>{e.preventDefault();const n=kIn.value.trim().slice(0,40);if(!n
 let offen=null,akt=null,wahl=null,resetArm=0;
 const ziel=k=>k==="S"?"Schachtel":k==null?"ohne Karte":String(k).startsWith("X:")?"Karte "+String(k).slice(2):"Karte "+k+(K.has(String(k))?" · "+K.get(String(k))[0]:"");
 const nutz=id=>S.e.filter(e=>e.s===id);
-const LKARTEN=[{k:"sp",nr:41,name:"Spielmann",text:"Bleibt im Spiel.",f:["2 Münzen","2 Münzen","2 Münzen","Münze + Holz","Münze + Holz","Münze + Holz","2 Fässer","2 Fässer"]},
+const LKARTEN=[{k:"sp",nr:41,name:"Spielmann",text:"Bleibt im Spiel. Felder in beliebiger Reihenfolge.",frei:"spx",f:["2 Münzen","2 Münzen","2 Münzen","Münze + Holz","Münze + Holz","Münze + Holz","2 Fässer","2 Fässer"]},
  {k:"ni",nr:55,name:"Lord Nimrod",text:"Felder in beliebiger Reihenfolge.",frei:"nix",f:["2 Münzen","2 Stein","2 Metall","2 Schwerter","2 Schwerter","3 Schwerter","1 Holz","1 Metall"],extra:{k:"nie",txt:"Zeit: Überfall und Rivale (133 & 134) erkundet"}}];
 const ARMEE=[1,4,7,10,14,19,25,32,40,"135"],SCHATZ=[1,2,3,5,7,10,14,19,25,32,40,"→"];
 const EXP=[[10,"Aufkleber 1/2/3 auf 1 Land"],[20,"Aufkleber 7 auf 1 Person"],[30,"Erkunde Ritterschlag (86)"],[40,"Aufkleber 4/5/6 auf 1 Gebäude"],[55,"Aufkleber 2/3/4/5 auf 1 Freund-Karte"],[75,"Aufkleber 10 auf eine Karte deiner Wahl"],[100,"Weiter (Pfeil)"]];
@@ -351,7 +351,7 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.open){offen=offen===b.dataset.open?null:b.dataset.open;render();}
  else if(b.dataset.undo){S.e=S.e.filter(e=>e.i!==b.dataset.undo);save();render();}
  else if(b.id==="wneu"){const d=new Date();const w={id:Date.now().toString(36),ph:document.getElementById("wph").value||"G",k:0,n:0,p:0,e:0,b:[],t:d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})};S.w=[...wNeu(S.w),w];wOffen=w.id;save();render();}
- else if(b.dataset.pt){const P=S.p=permNeu(S.p),k=b.dataset.pt,i=+b.dataset.pi;P[k]=P[k].includes(i)?P[k].filter(v=>v!==i):[...P[k],i].sort((a,b)=>a-b);P.ni=P[k].length;save();render();}
+ else if(b.dataset.pt){const P=S.p=permNeu(S.p),k=b.dataset.pt,i=+b.dataset.pi;P[k]=P[k].includes(i)?P[k].filter(v=>v!==i):[...P[k],i].sort((a,b)=>a-b);P[k==="spx"?"sp":"ni"]=P[k].length;save();render();}
  else if(b.dataset.pex){const P=S.p=permNeu(S.p);P[b.dataset.pex]=b.checked;save();render();}
  else if(b.dataset.pel){const P=S.p=permNeu(S.p),k=b.dataset.pel;P.el=P.el.includes(k)?P.el.filter(x=>x!==k):[...P.el,k];save();render();}
  else if(b.dataset.wvor){const w=S.w.find(x=>x.id===b.dataset.wid);if(!w)return;const P=permNeu(S.p);const ks=["a","s"].filter(k=>b.dataset.wvor==="p"?!P.el.includes(k):P.el.includes(k));w[b.dataset.wvor]=ks.reduce((a,k)=>a+(k==="a"?wert(ARMEE,P.a):wert(SCHATZ,P.s)),0);wOffen=w.id;save();render();}
