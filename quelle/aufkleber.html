@@ -177,7 +177,7 @@ const K=new Map([...KARTEN,...KARTEN_AMB].map(k=>[String(k[0]),k.slice(1)]));
 const KEY="kl-aufkleber-grundspiel-v1";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gueltig=x=>x&&Array.isArray(x.e)&&x.e.every(e=>e&&typeof e.i==="string"&&ST.some(s=>s[0]===e.s));
-const permNeu=p=>{p=p&&typeof p==="object"?p:{};const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));return{a:n(p.a,10),s:n(p.s,12),sp:n(p.sp,8),x:n(p.x,9999),xe:Array.isArray(p.xe)?p.xe.filter(v=>typeof v==="number"):[],el:Array.isArray(p.el)?p.el.filter(v=>["a","s","x","sp"].includes(v)):[]}};
+const permNeu=p=>{p=p&&typeof p==="object"?p:{};const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));return{a:n(p.a,10),s:n(p.s,12),sp:n(p.sp,8),ni:n(p.ni,8),nie:!!p.nie,x:n(p.x,9999),xe:Array.isArray(p.xe)?p.xe.filter(v=>typeof v==="number"):[],el:Array.isArray(p.el)?p.el.filter(v=>["a","s","x","sp","ni"].includes(v)):[]}};
 const zahl=v=>{const n=Math.round(+String(v).replace(",","."));return Number.isFinite(n)?Math.max(-9999,Math.min(9999,n)):0};
 const wNeu=w=>Array.isArray(w)?w.filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||Math.random().toString(36).slice(2)),ph:String(x.ph||"G"),k:zahl(x.k),n:zahl(x.n),p:zahl(x.p),e:zahl(x.e),b:Array.isArray(x.b)?x.b.filter(y=>y&&typeof y==="object").map(y=>({n:String(y.n||"").slice(0,60),w:zahl(y.w)})):[],t:String(x.t||"")})):[];
 const wSumme=w=>w.k-Math.abs(w.n)+w.p+w.e+w.b.reduce((a,y)=>a+y.w,0);
@@ -246,7 +246,8 @@ kForm.onsubmit=e=>{e.preventDefault();const n=kIn.value.trim().slice(0,40);if(!n
 let offen=null,akt=null,wahl=null,resetArm=0;
 const ziel=k=>k==="S"?"Schachtel":k==null?"ohne Karte":String(k).startsWith("X:")?"Karte "+String(k).slice(2):"Karte "+k+(K.has(String(k))?" · "+K.get(String(k))[0]:"");
 const nutz=id=>S.e.filter(e=>e.s===id);
-const SPIEL=["2 Münzen","2 Münzen","2 Münzen","Münze + Holz","Münze + Holz","Münze + Holz","2 Fässer","2 Fässer"];
+const LKARTEN=[{k:"sp",nr:41,name:"Spielmann",text:"Bleibt im Spiel.",f:["2 Münzen","2 Münzen","2 Münzen","Münze + Holz","Münze + Holz","Münze + Holz","2 Fässer","2 Fässer"]},
+ {k:"ni",nr:55,name:"Lord Nimrod",text:"",f:["2 Münzen","2 Stein","2 Metall","2 Schwerter","2 Schwerter","3 Schwerter","1 Holz","1 Metall"],extra:{k:"nie",txt:"Zeit: Überfall und Rivale (133 & 134) erkundet"}}];
 const ARMEE=[1,4,7,10,14,19,25,32,40,"135"],SCHATZ=[1,2,3,5,7,10,14,19,25,32,40,"→"];
 const EXP=[[10,"Aufkleber 1/2/3 auf 1 Land"],[20,"Aufkleber 7 auf 1 Person"],[30,"Erkunde Ritterschlag (86)"],[40,"Aufkleber 4/5/6 auf 1 Gebäude"],[55,"Aufkleber 2/3/4/5 auf 1 Freund-Karte"],[75,"Aufkleber 10 auf eine Karte deiner Wahl"],[100,"Weiter (Pfeil)"]];
 function leiste(k,werte,n,sym,mehr){
@@ -280,7 +281,7 @@ function permRender(){
  `<div class="${cls("a")}"><h3>25 · Armee<small>${wert(ARMEE,P.a)} Ruhm · ${P.a}/10 ${elb("a")}</small></h3><p>${P.a<10?"Nächstes Feld kostet "+(P.a+1)+" Schwerter.":"Leiste voll: Vasallenstaat (135) erkunden und wenden."}</p><div class="leiste">${leiste("a",ARMEE,P.a,"⚔")}</div></div>`+
  `<div class="${cls("s")}"><h3>26 · Schatzhaus<small>${wert(SCHATZ,P.s)} Ruhm · ${P.s}/12 ${elb("s")}</small></h3><p>${P.s<12?"Nächstes Feld kostet "+(P.s+1)+" Münzen.":"Leiste voll: Karte wenden."}</p><div class="leiste l6">${leiste("s",SCHATZ,P.s,"●")}</div></div>`+
  `<div class="${cls("x")}"><h3>27 · Export<small>${P.x} Fässer ${elb("x")}</small></h3><div class="exrow"><button class="mini" data-xa="-1">−1</button><b>${P.x}</b><button class="mini" data-xa="1">+1</button><button class="mini" data-xa="5">+5</button><button class="mini" data-xa="10">+10</button></div><ul class="ex">${ex}</ul></div>`+
- `<div class="${cls("sp")}"><h3>41 · Spielmann<small>${P.sp}/8 ${elb("sp")}</small></h3><p>Bleibt im Spiel. ${P.sp<8?"Nächstes Feld: "+SPIEL[P.sp]+".":"Alle Felder markiert."}</p><div class="leiste l4">${SPIEL.map((w,i)=>{const x=i<P.sp,akt=i===P.sp||i===P.sp-1;return `<button class="feld${x?" x":""}" data-pl="sp" data-pi="${i}" ${akt?"":"disabled"} aria-label="Feld ${i+1}: ${w}"><small>${i+1}</small><b style="font-size:14px">${w}</b></button>`}).join("")}</div></div>`;
+ LKARTEN.map(L=>{const n=P[L.k],F=L.f;return `<div class="${cls(L.k)}"><h3>${L.nr} · ${L.name}<small>${n}/${F.length} ${elb(L.k)}</small></h3>${L.extra?`<ul class="ex"><li><input type="checkbox" id="pex${L.k}" data-pex="${L.extra.k}" ${P[L.extra.k]?"checked":""}><label for="pex${L.k}">${L.extra.txt}</label></li></ul>`:""}<p>${L.text} ${n<F.length?"Nächstes Feld: "+F[n]+".":"Alle Felder markiert."}</p><div class="leiste l4">${F.map((w,i)=>{const x=i<n,akt=i===n||i===n-1;return `<button class="feld${x?" x":""}" data-pl="${L.k}" data-pi="${i}" ${akt?"":"disabled"} aria-label="Feld ${i+1}: ${w}"><small>${i+1}</small><b style="font-size:14px">${w}</b></button>`}).join("")}</div></div>`}).join("");
 }
 function render(){
  permRender();wRender();
@@ -343,12 +344,13 @@ document.addEventListener("change",ev=>{
 });
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d.dataset&&d.dataset.wd&&d.open)wOffen=d.dataset.wd},true);
 document.addEventListener("click",ev=>{
- const b=ev.target.closest("[data-k],[data-open],[data-undo],[data-w],[data-frei],[data-sperr],[data-erw],[data-pl],[data-xa],[data-xe],[data-pel],[data-wvor],[data-wbadd],[data-wbdel],[data-wdel],#wneu");
+ const b=ev.target.closest("[data-k],[data-open],[data-undo],[data-w],[data-frei],[data-sperr],[data-erw],[data-pl],[data-xa],[data-xe],[data-pel],[data-pex],[data-wvor],[data-wbadd],[data-wbdel],[data-wdel],#wneu");
  if(!b)return;
  if(b.dataset.k)oeffnen(b.dataset.k);
  else if(b.dataset.open){offen=offen===b.dataset.open?null:b.dataset.open;render();}
  else if(b.dataset.undo){S.e=S.e.filter(e=>e.i!==b.dataset.undo);save();render();}
  else if(b.id==="wneu"){const d=new Date();const w={id:Date.now().toString(36),ph:document.getElementById("wph").value||"G",k:0,n:0,p:0,e:0,b:[],t:d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})};S.w=[...wNeu(S.w),w];wOffen=w.id;save();render();}
+ else if(b.dataset.pex){const P=S.p=permNeu(S.p);P[b.dataset.pex]=b.checked;save();render();}
  else if(b.dataset.pel){const P=S.p=permNeu(S.p),k=b.dataset.pel;P.el=P.el.includes(k)?P.el.filter(x=>x!==k):[...P.el,k];save();render();}
  else if(b.dataset.wvor){const w=S.w.find(x=>x.id===b.dataset.wid);if(!w)return;const P=permNeu(S.p);const ks=["a","s"].filter(k=>b.dataset.wvor==="p"?!P.el.includes(k):P.el.includes(k));w[b.dataset.wvor]=ks.reduce((a,k)=>a+(k==="a"?wert(ARMEE,P.a):wert(SCHATZ,P.s)),0);wOffen=w.id;save();render();}
  else if(b.dataset.wbadd){const w=S.w.find(x=>x.id===b.dataset.wbadd);if(!w)return;w.b.push({n:"",w:0});wOffen=w.id;save();render();const ins=document.querySelectorAll(`[data-wbn][data-wid="${w.id}"]`);ins[ins.length-1]?.focus();}
