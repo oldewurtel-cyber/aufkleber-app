@@ -436,5 +436,14 @@ document.getElementById("imp").onchange=async ev=>{
 kRender();render();
 }
 </script>
+<script>
+/* Neue Version holen: GitHub Pages und iOS halten index.html bis zu 10 Minuten im Zwischenspeicher. */
+(function(){var V="d088ad6351";
+ function pruef(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){
+  if(d&&d.v&&d.v!==V){try{if(sessionStorage.getItem("kl-upd")===d.v)return;sessionStorage.setItem("kl-upd",d.v)}catch(e){}
+   location.replace(location.pathname+"?v="+d.v);}}).catch(function(){});}
+ pruef();document.addEventListener("visibilitychange",function(){if(!document.hidden)pruef()});
+})();
+</script>
 
 </body></html>

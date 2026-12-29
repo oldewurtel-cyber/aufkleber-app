@@ -17,7 +17,20 @@ head='''<!doctype html><html lang="de"><head><meta charset="utf-8">
 </head><body>
 '''
 out.mkdir(parents=True,exist_ok=True)
-(out/'index.html').write_text(head+s+'\n</body></html>\n',encoding='utf-8')
+import hashlib,time
+ver=hashlib.sha1(s.encode('utf-8')).hexdigest()[:10]
+upd='''<script>
+/* Neue Version holen: GitHub Pages und iOS halten index.html bis zu 10 Minuten im Zwischenspeicher. */
+(function(){var V="'''+ver+'''";
+ function pruef(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){
+  if(d&&d.v&&d.v!==V){try{if(sessionStorage.getItem("kl-upd")===d.v)return;sessionStorage.setItem("kl-upd",d.v)}catch(e){}
+   location.replace(location.pathname+"?v="+d.v);}}).catch(function(){});}
+ pruef();document.addEventListener("visibilitychange",function(){if(!document.hidden)pruef()});
+})();
+</script>
+'''
+(out/'index.html').write_text(head+s+upd+'\n</body></html>\n',encoding='utf-8')
+(out/'version.json').write_text(json.dumps({"v":ver}),encoding='utf-8')
 (out/'manifest.json').write_text(json.dumps({"name":"Königreich Legacy Aufkleber","short_name":"Aufkleber","start_url":"./","scope":"./","display":"standalone","background_color":"#f6f4ef","theme_color":"#f6f4ef","lang":"de","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]},ensure_ascii=False,indent=1),encoding='utf-8')
 def icon(n):
     S=n*4;im=Image.new('RGB',(S,S),'#0f7a4a');d=ImageDraw.Draw(im)
