@@ -192,7 +192,8 @@ const KEY="kl-aufkleber-grundspiel-v1";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gueltig=x=>x&&Array.isArray(x.e)&&x.e.every(e=>e&&typeof e.i==="string"&&ST.some(s=>s[0]===e.s));
 const LAENDER=[{k:"kr",nr:20,name:"Kreuzung",text:"Erkundungen in beliebiger Reihenfolge. Wenn alle Verbesserungen markiert sind: weiter (Pfeil).",f:[["Armenhaus",112,"4 Holz"],["Apotheke",113,"2 Holz, 2 Kräuter"],["Stall",114,"2 Holz, 2 Metall"],["Münzpräge",115,"2 Münzen, 1 Metall, 1 Stein"]],alleWeiter:true},
- {k:"tr",nr:26,name:"Tempelruine",text:"Erkundungen in beliebiger Reihenfolge. Aufwertung: 6 Stein → weiter (Pfeil).",f:[["Handwerker",146,"4 Holz"],["Säule",147,"3 Stein"],["Umbau",148,"2 Stein, 2 Münzen"],["Relikt",149,"3 Personen"],["Altar",150,"4 Stein"]]}];
+ {k:"tr",nr:26,name:"Tempelruine",text:"Erkundungen in beliebiger Reihenfolge. Aufwertung: 6 Stein → weiter (Pfeil).",f:[["Handwerker",146,"4 Holz"],["Säule",147,"3 Stein"],["Umbau",148,"2 Stein, 2 Münzen"],["Relikt",149,"3 Personen"],["Altar",150,"4 Stein"]]},
+ {k:"ag",nr:"",name:"Ausgrabungsstätte",sp:4,ruhm:m=>7*m.length,text:"Rückseite: Uralte Ruinen (Aufwertung 3 Personen). Produktion: 1 Münze, 1 Fass. Wert 7 Ruhm je markiertem Kästchen. Zeit: Wirf 1 Person ab und zahle 3 Stein, um 1 Kästchen zu markieren.",f:Array.from({length:7},()=>["Kästchen","","1 Person + 3 Stein"])}];
 const permNeu=p=>{p=p&&typeof p==="object"?p:{};const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));return{a:n(p.a,10),s:n(p.s,12),sp:n(p.sp,8),ni:n(p.ni,8),er:n(p.er,12),ul:(o=>{const r={};if(o&&typeof o==="object")for(const L of LAENDER)if(Array.isArray(o[L.k]))r[L.k]=[...new Set(o[L.k].map(v=>Math.floor(+v)).filter(v=>v>=0&&v<L.f.length))].sort((a,b)=>a-b);return r})(p.ul),spx:Array.isArray(p.spx)?[...new Set(p.spx.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.sp,8)},(_,i)=>i),hd:!!p.hd,uz:Math.max(0,Math.min(500,Math.round(+p.uz||0))),gr:Math.max(-200,Math.min(200,Math.round(+p.gr||0))),rix:Array.isArray(p.rix)?[...new Set(p.rix.filter(v=>Number.isInteger(v)&&v>=0&&v<4))]:[],nix:Array.isArray(p.nix)?[...new Set(p.nix.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.ni,8)},(_,i)=>i),nie:!!p.nie,x:n(p.x,9999),xe:Array.isArray(p.xe)?p.xe.filter(v=>typeof v==="number"):[],el:Array.isArray(p.el)?p.el.filter(v=>["a","s","x","sp","ni","ri","gr","uz","hd"].includes(v)):[]}};
 const zahl=v=>{const n=Math.round(+String(v).replace(",","."));return Number.isFinite(n)?Math.max(-9999,Math.min(9999,n)):0};
 const wNeu=w=>Array.isArray(w)?w.filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||Math.random().toString(36).slice(2)),ph:String(x.ph||"G"),k:zahl(x.k),n:zahl(x.n),p:zahl(x.p),e:zahl(x.e),b:Array.isArray(x.b)?x.b.filter(y=>y&&typeof y==="object").map(y=>({n:String(y.n||"").slice(0,60),w:zahl(y.w)})):[],t:String(x.t||"")})):[];
@@ -277,7 +278,7 @@ const pRuhm=(P,k)=>k==="a"?wert(ARMEE,P.a):k==="s"?wert(SCHATZ,P.s):k==="gr"?(P.
 let wOffen=null,wDelArm=null,pfDelArm=null;
 function ulRender(){
  const on=aktivErw("E"),P=permNeu(S.p);document.getElementById("ulh").hidden=!on;const el=document.getElementById("ul");el.hidden=!on;if(!on){el.innerHTML="";return}
- el.innerHTML=LAENDER.map(L=>{const M=P.ul[L.k]||[];return `<div class="pk"><h3>${L.nr} · ${L.name}<small>${M.length}/${L.f.length}${L.alleWeiter&&M.length===L.f.length?" · weiter →":""}</small></h3><p>${L.text}</p><div class="leiste l2">${L.f.map(([n,nr,c],i)=>`<button class="feld${M.includes(i)?" x":""}" data-ul="${L.k}" data-pi="${i}" aria-pressed="${M.includes(i)}"><small>${nr}</small><b style="font-size:14px">${n}</b><small>${c}</small></button>`).join("")}</div></div>`}).join("");
+ el.innerHTML=LAENDER.map(L=>{const M=P.ul[L.k]||[];return `<div class="pk"><h3>${L.nr?L.nr+" · ":""}${L.name}<small>${L.ruhm?L.ruhm(M)+" Ruhm · ":""}${M.length}/${L.f.length}${L.alleWeiter&&M.length===L.f.length?" · weiter →":""}</small></h3><p>${L.text}</p><div class="leiste l${L.sp||2}">${L.f.map(([n,nr,c],i)=>`<button class="feld${M.includes(i)?" x":""}" data-ul="${L.k}" data-pi="${i}" aria-pressed="${M.includes(i)}"><small>${nr||i+1}</small><b style="font-size:14px">${nr?n:(M.includes(i)?"✓":"")}</b>${nr?`<small>${c}</small>`:""}</button>`).join("")}</div></div>`}).join("");
 }
 function wRender(){
  S.w=wNeu(S.w);const P=permNeu(S.p);
@@ -467,7 +468,7 @@ kRender();render();
 </script>
 <script>
 /* Neue Version holen: GitHub Pages und iOS halten index.html bis zu 10 Minuten im Zwischenspeicher. */
-(function(){var V="2ec496f531";
+(function(){var V="f276462c72";
  function pruef(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){
   if(d&&d.v&&d.v!==V){try{if(sessionStorage.getItem("kl-upd")===d.v)return;sessionStorage.setItem("kl-upd",d.v)}catch(e){}
    location.replace(location.pathname+"?v="+d.v);}}).catch(function(){});}
