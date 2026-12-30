@@ -70,6 +70,7 @@ h2{font-size:20px;margin:28px 0 6px}
 .wk input{font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%;font-variant-numeric:tabular-nums}
 .wb{display:grid;grid-template-columns:1fr 5em auto;gap:6px;margin-top:6px;align-items:center}
 .wsum{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-weight:700}
+.pfad{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.pfweg{font-size:14px;color:var(--mute);margin:0 0 10px}.pfst{display:grid;grid-template-columns:30px 1fr auto auto;gap:4px 10px;align-items:center;position:relative;padding:6px 0}.pfst+.pfst::before{content:"";position:absolute;left:14px;top:-10px;height:16px;border-left:2px solid var(--line)}.pfn{width:28px;height:28px;border-radius:50%;background:#2f6b3a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}.pfst b{font-size:18px}.pfst small{color:var(--mute);font-weight:400}.pfd{font-size:13px;color:var(--mute);text-align:right}
 .wact{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .pk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .pk h3{margin:0 0 2px;font-size:17px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
@@ -130,6 +131,8 @@ h2{font-size:20px;margin:28px 0 6px}
 <h2>Ruhmwertung</h2>
 <div class="wneu"><select id="wph"></select><button class="mini kleb" id="wneu">Wertung anlegen</button></div>
 <div class="perm" id="wert"></div>
+<h2>Wertungspfad</h2>
+<div class="pfad" id="pfad"></div>
 <h2>Zuletzt geklebt</h2>
 <ul class="log" id="log"></ul>
 <div class="foot">
@@ -187,8 +190,9 @@ const gueltig=x=>x&&Array.isArray(x.e)&&x.e.every(e=>e&&typeof e.i==="string"&&S
 const permNeu=p=>{p=p&&typeof p==="object"?p:{};const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));return{a:n(p.a,10),s:n(p.s,12),sp:n(p.sp,8),ni:n(p.ni,8),spx:Array.isArray(p.spx)?[...new Set(p.spx.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.sp,8)},(_,i)=>i),hd:!!p.hd,uz:Math.max(0,Math.min(500,Math.round(+p.uz||0))),gr:Math.max(-200,Math.min(200,Math.round(+p.gr||0))),rix:Array.isArray(p.rix)?[...new Set(p.rix.filter(v=>Number.isInteger(v)&&v>=0&&v<4))]:[],nix:Array.isArray(p.nix)?[...new Set(p.nix.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.ni,8)},(_,i)=>i),nie:!!p.nie,x:n(p.x,9999),xe:Array.isArray(p.xe)?p.xe.filter(v=>typeof v==="number"):[],el:Array.isArray(p.el)?p.el.filter(v=>["a","s","x","sp","ni","ri","gr","uz","hd"].includes(v)):[]}};
 const zahl=v=>{const n=Math.round(+String(v).replace(",","."));return Number.isFinite(n)?Math.max(-9999,Math.min(9999,n)):0};
 const wNeu=w=>Array.isArray(w)?w.filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||Math.random().toString(36).slice(2)),ph:String(x.ph||"G"),k:zahl(x.k),n:zahl(x.n),p:zahl(x.p),e:zahl(x.e),b:Array.isArray(x.b)?x.b.filter(y=>y&&typeof y==="object").map(y=>({n:String(y.n||"").slice(0,60),w:zahl(y.w)})):[],t:String(x.t||"")})):[];
+const pfNeu=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||Math.random().toString(36).slice(2)),ph:String(x.ph||"G"),r:zahl(x.r),t:String(x.t||"")})):[];
 const wSumme=w=>w.k-Math.abs(w.n)+w.p+w.e+w.b.reduce((a,y)=>a+y.w,0);
-const neu=d=>{const r={e:d.e.map(e=>({...e})),f:Array.isArray(d.f)?d.f.filter(g=>typeof g==="string"):[],p:permNeu(d.p),w:wNeu(d.w)};if(Array.isArray(d.x))r.x=d.x.filter(g=>typeof g==="string");return r};
+const neu=d=>{const r={e:d.e.map(e=>({...e})),f:Array.isArray(d.f)?d.f.filter(g=>typeof g==="string"):[],p:permNeu(d.p),w:wNeu(d.w),pf:pfNeu(d.pf)};if(Array.isArray(d.x))r.x=d.x.filter(g=>typeof g==="string");return r};
 let S={e:[],f:[]};
 let KL={liste:[{id:"grundspiel",name:"Königreich 1"}],aktiv:"grundspiel"};
 try{const r=JSON.parse(localStorage.getItem("kl-koenigreiche-index")||"null");if(r&&Array.isArray(r.liste)&&r.liste.length)KL=r}catch(_){}
@@ -208,7 +212,7 @@ const save=()=>{
  try{localStorage.setItem(lkey(KL.aktiv),JSON.stringify(S))}catch(_){}
  if(!ref)return;
  const r=ref;
- const daten={e:S.e.map(e=>({...e})),f:[...S.f],p:JSON.parse(JSON.stringify(permNeu(S.p))),w:JSON.parse(JSON.stringify(wNeu(S.w))),...(Array.isArray(S.x)?{x:[...S.x]}:{}),geaendert:new Date().toISOString()};
+ const daten={e:S.e.map(e=>({...e})),f:[...S.f],p:JSON.parse(JSON.stringify(permNeu(S.p))),w:JSON.parse(JSON.stringify(wNeu(S.w))),pf:pfNeu(S.pf),...(Array.isArray(S.x)?{x:[...S.x]}:{}),geaendert:new Date().toISOString()};
  schreibt=schreibt.then(()=>r.set(daten)).then(()=>sync("Im Konto gespeichert, auf jedem Gerät verfügbar.","ok")).catch(()=>sync("Speichern im Konto fehlgeschlagen. Stand ist nur lokal, bitte Sicherung speichern.","bad"));
 };
 (async()=>{
@@ -263,7 +267,7 @@ function leiste(k,werte,n,sym,mehr){
 }
 const wert=(w,n)=>{let v=0;for(let i=0;i<n;i++)if(typeof w[i]==="number")v=w[i];return v};
 const pRuhm=(P,k)=>k==="a"?wert(ARMEE,P.a):k==="s"?wert(SCHATZ,P.s):k==="gr"?(P.gr<0?2*P.gr:0):k==="uz"?2*P.uz:k==="hd"?(P.hd?25:0):0;
-let wOffen=null,wDelArm=null;
+let wOffen=null,wDelArm=null,pfDelArm=null;
 function wRender(){
  S.w=wNeu(S.w);const P=permNeu(S.p);
  const aktiv=ERW.filter(([k])=>aktivErw(k));
@@ -278,8 +282,10 @@ function wRender(){
  <div class="wg">${f(w,"k","Karten","Ruhm aller Karten im Königreich")}${f(w,"n","Negative Karten","wird abgezogen")}${f(w,"p","Permanente Karten",`Armee, Schatzhaus, Überzahl, Händler, Grenzen, ohne eliminierte: ${pv} <button class="mini lnk" data-wvor="p" data-wid="${w.id}">übernehmen</button>`)}${f(w,"e","Eliminierte Karten",ev?`eliminierte Permanente: ${ev} <button class="mini lnk" data-wvor="e" data-wid="${w.id}">übernehmen</button>`:"")}</div>
  <div style="margin-top:10px;font-size:15px">Besondere Karten</div>
  ${w.b.map((y,j)=>`<div class="wb"><input aria-label="Name" data-wbn="${j}" data-wid="${w.id}" value="${esc(y.n)}" placeholder="Karte"><input aria-label="Ruhm" inputmode="numeric" data-wbw="${j}" data-wid="${w.id}" value="${y.w}"><button class="mini" data-wbdel="${j}" data-wid="${w.id}" aria-label="Entfernen">✕</button></div>`).join("")}
- <div class="wact"><button class="mini" data-wbadd="${w.id}">+ Besondere Karte</button><button class="mini danger" data-wdel="${w.id}">${wDelArm===w.id?"Wirklich löschen?":"Wertung löschen"}</button></div>
+ <div class="wact"><button class="mini" data-wbadd="${w.id}">+ Besondere Karte</button><button class="mini kleb" data-wpf="${w.id}">${(()=>{const q=pfNeu(S.pf).find(x=>x.id===w.id);return q?(q.r===wSumme(w)?"Im Wertungspfad ✓":"Im Pfad aktualisieren"):"In Wertungspfad übernehmen"})()}</button><button class="mini danger" data-wdel="${w.id}">${wDelArm===w.id?"Wirklich löschen?":"Wertung löschen"}</button></div>
  <div class="wsum"><span>Gesamt</span><span>${wSumme(w)} Ruhm</span></div></details>`).join(""):`<p class="empty">Noch keine Wertung. Wähle oben, nach welchem Teil du wertest, und tippe auf „Wertung anlegen“.</p>`;
+ S.pf=pfNeu(S.pf);
+ document.getElementById("pfad").innerHTML=S.pf.length?`<p class="pfweg">Gespielt: ${S.pf.map(q=>esc(nm(q.ph))).join(" → ")}</p>`+S.pf.map((q,i)=>`<div class="pfst"><span class="pfn">${i+1}</span><span>${esc(nm(q.ph))}<br><small>${esc(q.t)}</small></span><span class="pfd"><b style="color:var(--ink,#222)">${q.r}</b> Ruhm${i?`<br>${q.r-S.pf[i-1].r>=0?"+":""}${q.r-S.pf[i-1].r}`:""}</span><button class="mini${pfDelArm===q.id?" danger":""}" data-pfdel="${q.id}" aria-label="Aus Pfad entfernen">${pfDelArm===q.id?"Entfernen?":"✕"}</button></div>`).join(""):`<p class="empty" style="margin:0">Noch leer. Tippe in einer fertigen Wertung auf „In Wertungspfad übernehmen“.</p>`;
 }
 function permRender(){
  const P=S.p=permNeu(S.p);
@@ -357,7 +363,7 @@ document.addEventListener("change",ev=>{
 });
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d.dataset&&d.dataset.wd&&d.open)wOffen=d.dataset.wd},true);
 document.addEventListener("click",ev=>{
- const b=ev.target.closest("[data-k],[data-open],[data-undo],[data-w],[data-frei],[data-sperr],[data-erw],[data-pl],[data-xa],[data-xe],[data-pel],[data-pex],[data-gr],[data-uz],[data-hd],[data-pt],[data-wvor],[data-wbadd],[data-wbdel],[data-wdel],#wneu");
+ const b=ev.target.closest("[data-k],[data-open],[data-undo],[data-w],[data-frei],[data-sperr],[data-erw],[data-pl],[data-xa],[data-xe],[data-pel],[data-pex],[data-gr],[data-uz],[data-hd],[data-pt],[data-wvor],[data-wbadd],[data-wbdel],[data-wdel],[data-wpf],[data-pfdel],#wneu");
  if(!b)return;
  if(b.dataset.k)oeffnen(b.dataset.k);
  else if(b.dataset.open){offen=offen===b.dataset.open?null:b.dataset.open;render();}
@@ -372,6 +378,8 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.wvor){const w=S.w.find(x=>x.id===b.dataset.wid);if(!w)return;const P=permNeu(S.p);const ks=["a","s","gr","uz","hd"].filter(k=>b.dataset.wvor==="p"?!P.el.includes(k):P.el.includes(k));w[b.dataset.wvor]=ks.reduce((a,k)=>a+pRuhm(P,k),0);wOffen=w.id;save();render();}
  else if(b.dataset.wbadd){const w=S.w.find(x=>x.id===b.dataset.wbadd);if(!w)return;w.b.push({n:"",w:0});wOffen=w.id;save();render();const ins=document.querySelectorAll(`[data-wbn][data-wid="${w.id}"]`);ins[ins.length-1]?.focus();}
  else if(b.dataset.wbdel){const w=S.w.find(x=>x.id===b.dataset.wid);if(!w)return;w.b.splice(+b.dataset.wbdel,1);wOffen=w.id;save();render();}
+ else if(b.dataset.wpf){const w=S.w.find(x=>x.id===b.dataset.wpf);if(!w)return;const pf=pfNeu(S.pf),q={id:w.id,ph:w.ph,r:wSumme(w),t:w.t},i=pf.findIndex(x=>x.id===w.id);if(i<0)pf.push(q);else pf[i]=q;const ix=x=>{const j=S.w.findIndex(y=>y.id===x.id);return j<0?1e9:j};S.pf=pf.map((x,j)=>[x,j]).sort((u,v)=>ix(u[0])-ix(v[0])||u[1]-v[1]).map(u=>u[0]);wOffen=w.id;save();render();}
+ else if(b.dataset.pfdel){const id=b.dataset.pfdel;if(pfDelArm!==id){pfDelArm=id;render();setTimeout(()=>{if(pfDelArm===id){pfDelArm=null;render()}},4000);return;}pfDelArm=null;S.pf=pfNeu(S.pf).filter(x=>x.id!==id);save();render();}
  else if(b.dataset.wdel){const id=b.dataset.wdel;if(wDelArm!==id){wDelArm=id;wOffen=id;render();setTimeout(()=>{if(wDelArm===id){wDelArm=null;render()}},4000);return;}wDelArm=null;S.w=S.w.filter(x=>x.id!==id);wOffen=null;save();render();}
  else if(b.dataset.pl){const P=S.p=permNeu(S.p),k=b.dataset.pl,i=+b.dataset.pi;P[k]=i<P[k]?i:i+1;save();render();}
  else if(b.dataset.xa){const P=S.p=permNeu(S.p);P.x=Math.max(0,P.x+(+b.dataset.xa));save();render();}
@@ -416,7 +424,7 @@ document.getElementById("expall").onclick=async()=>{
  if(await speichereDatei("aufkleber-alle-koenigreiche-"+datum()+".json",json))msg("Alle "+KL.liste.length+" Königreiche gesichert.");
 };
 document.getElementById("exp").onclick=async()=>{
- const json=JSON.stringify({art:"kl-aufkleber-grundspiel",version:1,gespeichert:new Date().toISOString(),koenigreich:kname(),e:S.e,f:S.f,x:S.x,p:S.p,w:S.w},null,1);
+ const json=JSON.stringify({art:"kl-aufkleber-grundspiel",version:1,gespeichert:new Date().toISOString(),koenigreich:kname(),e:S.e,f:S.f,x:S.x,p:S.p,w:S.w,pf:pfNeu(S.pf)},null,1);
  const name="aufkleber-"+kname().replace(/[^\wäöüÄÖÜß-]+/g,"-")+"-"+new Date().toISOString().slice(0,10)+".json";
  if(await speichereDatei(name,json))msg("Sicherung gespeichert.");
 };
@@ -446,7 +454,7 @@ kRender();render();
 </script>
 <script>
 /* Neue Version holen: GitHub Pages und iOS halten index.html bis zu 10 Minuten im Zwischenspeicher. */
-(function(){var V="52209fefc6";
+(function(){var V="b4da3f6900";
  function pruef(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){
   if(d&&d.v&&d.v!==V){try{if(sessionStorage.getItem("kl-upd")===d.v)return;sessionStorage.setItem("kl-upd",d.v)}catch(e){}
    location.replace(location.pathname+"?v="+d.v);}}).catch(function(){});}
