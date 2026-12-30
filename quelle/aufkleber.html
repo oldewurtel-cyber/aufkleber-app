@@ -70,6 +70,7 @@ h2{font-size:20px;margin:28px 0 6px}
 .pk h3 small{font-size:14px;font-weight:400;color:var(--mute);white-space:nowrap}
 .pk p{margin:0 0 8px;font-size:14px;color:var(--mute)}
 .leiste{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.leiste.l2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .leiste.l3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .leiste.l4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .leiste.l6{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -122,6 +123,8 @@ h2{font-size:20px;margin:28px 0 6px}
 <div class="sheet" id="sheet"></div>
 <h2>Permanente Karten</h2>
 <div class="perm" id="perm"></div>
+<h2 id="ulh">Unerforschte Länder</h2>
+<div class="perm" id="ul"></div>
 <h2>Ruhmwertung</h2>
 <div class="wneu"><select id="wph"></select><button class="mini kleb" id="wneu">Wertung anlegen</button></div>
 <div class="perm" id="wert"></div>
@@ -181,7 +184,8 @@ const K=new Map([...KARTEN,...KARTEN_AMB].map(k=>[String(k[0]),k.slice(1)]));
 const KEY="kl-aufkleber-grundspiel-v1";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gueltig=x=>x&&Array.isArray(x.e)&&x.e.every(e=>e&&typeof e.i==="string"&&ST.some(s=>s[0]===e.s));
-const permNeu=p=>{p=p&&typeof p==="object"?p:{};const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));return{a:n(p.a,10),s:n(p.s,12),sp:n(p.sp,8),ni:n(p.ni,8),er:n(p.er,12),spx:Array.isArray(p.spx)?[...new Set(p.spx.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.sp,8)},(_,i)=>i),hd:!!p.hd,uz:Math.max(0,Math.min(500,Math.round(+p.uz||0))),gr:Math.max(-200,Math.min(200,Math.round(+p.gr||0))),rix:Array.isArray(p.rix)?[...new Set(p.rix.filter(v=>Number.isInteger(v)&&v>=0&&v<4))]:[],nix:Array.isArray(p.nix)?[...new Set(p.nix.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.ni,8)},(_,i)=>i),nie:!!p.nie,x:n(p.x,9999),xe:Array.isArray(p.xe)?p.xe.filter(v=>typeof v==="number"):[],el:Array.isArray(p.el)?p.el.filter(v=>["a","s","x","sp","ni","ri","gr","uz","hd"].includes(v)):[]}};
+const LAENDER=[{k:"kr",nr:20,name:"Kreuzung",text:"Erkundungen in beliebiger Reihenfolge. Wenn alle Verbesserungen markiert sind: weiter (Pfeil).",f:[["Armenhaus",112,"4 Holz"],["Apotheke",113,"2 Holz, 2 Kräuter"],["Stall",114,"2 Holz, 2 Metall"],["Münzpräge",115,"2 Münzen, 1 Metall, 1 Stein"]]}];
+const permNeu=p=>{p=p&&typeof p==="object"?p:{};const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));return{a:n(p.a,10),s:n(p.s,12),sp:n(p.sp,8),ni:n(p.ni,8),er:n(p.er,12),ul:(o=>{const r={};if(o&&typeof o==="object")for(const L of LAENDER)if(Array.isArray(o[L.k]))r[L.k]=[...new Set(o[L.k].map(v=>Math.floor(+v)).filter(v=>v>=0&&v<L.f.length))].sort((a,b)=>a-b);return r})(p.ul),spx:Array.isArray(p.spx)?[...new Set(p.spx.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.sp,8)},(_,i)=>i),hd:!!p.hd,uz:Math.max(0,Math.min(500,Math.round(+p.uz||0))),gr:Math.max(-200,Math.min(200,Math.round(+p.gr||0))),rix:Array.isArray(p.rix)?[...new Set(p.rix.filter(v=>Number.isInteger(v)&&v>=0&&v<4))]:[],nix:Array.isArray(p.nix)?[...new Set(p.nix.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.ni,8)},(_,i)=>i),nie:!!p.nie,x:n(p.x,9999),xe:Array.isArray(p.xe)?p.xe.filter(v=>typeof v==="number"):[],el:Array.isArray(p.el)?p.el.filter(v=>["a","s","x","sp","ni","ri","gr","uz","hd"].includes(v)):[]}};
 const zahl=v=>{const n=Math.round(+String(v).replace(",","."));return Number.isFinite(n)?Math.max(-9999,Math.min(9999,n)):0};
 const wNeu=w=>Array.isArray(w)?w.filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||Math.random().toString(36).slice(2)),ph:String(x.ph||"G"),k:zahl(x.k),n:zahl(x.n),p:zahl(x.p),e:zahl(x.e),b:Array.isArray(x.b)?x.b.filter(y=>y&&typeof y==="object").map(y=>({n:String(y.n||"").slice(0,60),w:zahl(y.w)})):[],t:String(x.t||"")})):[];
 const pfNeu=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||Math.random().toString(36).slice(2)),ph:String(x.ph||"G"),r:zahl(x.r),t:String(x.t||"")})):[];
@@ -263,6 +267,10 @@ function leiste(k,werte,n,sym,mehr){
 const wert=(w,n)=>{let v=0;for(let i=0;i<n;i++)if(typeof w[i]==="number")v=w[i];return v};
 const pRuhm=(P,k)=>k==="a"?wert(ARMEE,P.a):k==="s"?wert(SCHATZ,P.s):k==="gr"?(P.gr<0?2*P.gr:0):k==="uz"?2*P.uz:k==="hd"?(P.hd?25:0):0;
 let wOffen=null,wDelArm=null,pfDelArm=null;
+function ulRender(){
+ const on=aktivErw("E"),P=permNeu(S.p);document.getElementById("ulh").hidden=!on;const el=document.getElementById("ul");el.hidden=!on;if(!on){el.innerHTML="";return}
+ el.innerHTML=LAENDER.map(L=>{const M=P.ul[L.k]||[];return `<div class="pk"><h3>${L.nr} · ${L.name}<small>${M.length}/${L.f.length}${M.length===L.f.length?" · weiter →":""}</small></h3><p>${L.text}</p><div class="leiste l2">${L.f.map(([n,nr,c],i)=>`<button class="feld${M.includes(i)?" x":""}" data-ul="${L.k}" data-pi="${i}" aria-pressed="${M.includes(i)}"><small>${nr}</small><b style="font-size:14px">${n}</b><small>${c}</small></button>`).join("")}</div></div>`}).join("");
+}
 function wRender(){
  S.w=wNeu(S.w);const P=permNeu(S.p);
  const aktiv=ERW.filter(([k])=>aktivErw(k));
@@ -299,7 +307,7 @@ function permRender(){
  const n=P[L.k];return `<div class="${cls(L.k)}"><h3>${L.nr} · ${L.name}<small>${n}/${F.length} ${elb(L.k)}</small></h3>${L.extra?`<ul class="ex"><li><input type="checkbox" id="pex${L.k}" data-pex="${L.extra.k}" ${P[L.extra.k]?"checked":""}><label for="pex${L.k}">${L.extra.txt}</label></li></ul>`:""}<p>${L.text} ${n<F.length?"Nächstes Feld: "+F[n]+".":"Alle Felder markiert."}</p><div class="leiste l${L.sp||4}">${F.map((w,i)=>{const x=i<n,akt=i===n||i===n-1;return `<button class="feld${x?" x":""}" data-pl="${L.k}" data-pi="${i}" ${akt?"":"disabled"} aria-label="Feld ${i+1}: ${w}"><small>${i+1}</small><b style="font-size:14px">${w}</b></button>`}).join("")}</div></div>`}).join("");
 }
 function render(){
- permRender();wRender();
+ permRender();ulRender();wRender();
  document.getElementById("xbar").innerHTML=ERW.map(([k,n])=>`<button class="mini" data-erw="${k}" aria-pressed="${aktivErw(k)}"${k==="G"?" disabled":""}>${esc(n)}</button>`).join("");
  const sicht=ST.filter(x=>an(grp(x[0]))&&frei(grp(x[0])));
  document.getElementById("tot").textContent=sicht.reduce((a,x)=>a+nutz(x[0]).length,0)+" / "+sicht.reduce((a,x)=>a+x[2],0);
@@ -359,13 +367,14 @@ document.addEventListener("change",ev=>{
 });
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d.dataset&&d.dataset.wd&&d.open)wOffen=d.dataset.wd},true);
 document.addEventListener("click",ev=>{
- const b=ev.target.closest("[data-k],[data-open],[data-undo],[data-w],[data-frei],[data-sperr],[data-erw],[data-pl],[data-xa],[data-xe],[data-pel],[data-pex],[data-gr],[data-uz],[data-hd],[data-pt],[data-wvor],[data-wbadd],[data-wbdel],[data-wdel],[data-wpf],[data-pfdel],#wneu");
+ const b=ev.target.closest("[data-k],[data-open],[data-undo],[data-w],[data-frei],[data-sperr],[data-erw],[data-pl],[data-xa],[data-xe],[data-pel],[data-pex],[data-gr],[data-uz],[data-hd],[data-ul],[data-pt],[data-wvor],[data-wbadd],[data-wbdel],[data-wdel],[data-wpf],[data-pfdel],#wneu");
  if(!b)return;
  if(b.dataset.k)oeffnen(b.dataset.k);
  else if(b.dataset.open){offen=offen===b.dataset.open?null:b.dataset.open;render();}
  else if(b.dataset.undo){S.e=S.e.filter(e=>e.i!==b.dataset.undo);save();render();}
  else if(b.id==="wneu"){const d=new Date();const w={id:Date.now().toString(36),ph:document.getElementById("wph").value||"G",k:0,n:0,p:0,e:0,b:[],t:d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})};S.w=[...wNeu(S.w),w];wOffen=w.id;save();render();}
  else if(b.dataset.pt){const P=S.p=permNeu(S.p),k=b.dataset.pt,i=+b.dataset.pi;P[k]=P[k].includes(i)?P[k].filter(v=>v!==i):[...P[k],i].sort((a,b)=>a-b);const L=LKARTEN.find(x=>x.frei===k);if(L)P[L.k]=P[k].length;save();render();}
+ else if(b.dataset.ul){const P=S.p=permNeu(S.p),k=b.dataset.ul,i=+b.dataset.pi,M=P.ul[k]||[];P.ul[k]=M.includes(i)?M.filter(v=>v!==i):[...M,i].sort((a,b)=>a-b);save();render();}
  else if(b.dataset.hd){const P=S.p=permNeu(S.p);P.hd=b.dataset.hd==="1";save();render();}
  else if(b.dataset.uz){const P=S.p=permNeu(S.p);P.uz=Math.max(0,Math.min(500,P.uz+(+b.dataset.uz)));save();render();}
  else if(b.dataset.gr){const P=S.p=permNeu(S.p);P.gr=Math.max(-75,Math.min(200,P.gr+(+b.dataset.gr)));save();render();}
