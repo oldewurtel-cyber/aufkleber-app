@@ -132,6 +132,7 @@ h2{font-size:20px;margin:28px 0 6px}
 .kdet button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .kdet input{font:inherit;font-size:16px;min-height:40px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 120px}
 .wvorb{font-size:14px;color:var(--mute);margin:4px 0 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pk.weg{display:none}
 .mini.an{background:#2f6b3a;color:#fff;border-color:#2f6b3a}</style>
 <div class="wrap">
 <header><h1 id="titel">Spiel</h1><div class="tot" id="kopf"></div></header>
@@ -194,6 +195,9 @@ const KMAP=new Map();for(const ex in KD)for(const [nr,st] of KD[ex])KMAP.set(PRE
 let seite=1;try{seite=+(localStorage.getItem("kl-seite")||1)||1}catch(_){}if(!(seite>=1&&seite<=6))seite=1;
 const LINK={"25":["a","a"],"26":["s","s"],"27":["x","x"],"38":["uz"],"39":["gr"],"40":[null,"hd"],"41":["sp"],"55":[null,"ni"],"134":["ri"],"128":[null,null,null,"ag"]};
 const PERMK=["a","s","x","uz","gr","hd"];
+const KEY_OF={a:"25",s:"26",x:"27",uz:"38",gr:"39",hd:"40",sp:"41",ni:"55",ri:"134",ag:"128",er:"E1",le:"E7",kr:"E20",tr:"E26",af:"E13"};
+const weg=k=>{const P=permNeu(S.p),st=(S.c||{})[KEY_OF[k]];return P.el.includes(k)||!!(st&&(st.z==="e"||st.z==="v"))};
+const wegHinweis=ks=>{const w=ks.filter(weg);return w.length?`<p class="hint">Ausgeblendet, weil eliminiert oder vernichtet: ${w.map(k=>KEY_OF[k]).join(", ")}. Zurückholen kannst du sie auf der Seite „Karten“ über den Status.</p>`:""};
 const cNeu=o=>{const r={};if(o&&typeof o==="object")for(const k in o){const c=KMAP.get(k),v=o[k];if(!c||!v||typeof v!=="object")continue;const e={s:Math.max(0,Math.min(c.st.length-1,Math.floor(+v.s||0)))};if(["k","e","v"].includes(v.z))e.z=v.z;if(v.r!==null&&v.r!==undefined&&v.r!==""&&Number.isFinite(+v.r))e.r=Math.max(-9999,Math.min(9999,Math.round(+v.r)));r[k]=e}return r};
 const cnNeu=o=>{const r={};if(o&&typeof o==="object")for(const k in o){const [c,i]=k.split("/");if(KMAP.has(c)&&/^\d$/.test(i||"")&&typeof o[k]==="string"&&o[k].trim())r[k]=o[k].trim().slice(0,60)}return r};
 
@@ -317,10 +321,10 @@ const pRuhm=(P,k)=>k==="a"?wert(ARMEE,P.a):k==="s"?wert(SCHATZ,P.s):k==="gr"?(P.
 let wOffen=null,wDelArm=null,pfDelArm=null;
 function ulRender(){
  const on=aktivErw("E"),P=permNeu(S.p);
- const karte=L=>{const M=P.ul[L.k]||[];return `<div class="pk"><h3>${L.nr?L.nr+" · ":""}${L.name}<small>${L.ruhm?L.ruhm(M)+" Ruhm · ":""}${M.length}/${L.f.length}${L.alleWeiter&&M.length===L.f.length?" · weiter →":""}</small></h3><p>${L.text}</p><div class="leiste l${L.sp||2}">${L.f.map(([n,nr,c,t],i)=>`${t&&t!==(L.f[i-1]||[])[3]?`<div style="grid-column:1/-1;font-size:14px;font-weight:700;margin-top:${i?8:0}px">${t}</div>`:""}<button class="feld${M.includes(i)?" x":""}" data-ul="${L.k}" data-pi="${i}" aria-pressed="${M.includes(i)}"><small>${nr||i+1}</small><b style="font-size:14px">${nr?n:(M.includes(i)?"✓":"")}</b>${nr?`<small>${c}</small>`:""}</button>`).join("")}</div></div>`};
+ const karte=L=>{const M=P.ul[L.k]||[];return `<div class="pk${weg(L.k)?" weg":""}"><h3>${L.nr?L.nr+" · ":""}${L.name}<small>${L.ruhm?L.ruhm(M)+" Ruhm · ":""}${M.length}/${L.f.length}${L.alleWeiter&&M.length===L.f.length?" · weiter →":""}</small></h3><p>${L.text}</p><div class="leiste l${L.sp||2}">${L.f.map(([n,nr,c,t],i)=>`${t&&t!==(L.f[i-1]||[])[3]?`<div style="grid-column:1/-1;font-size:14px;font-weight:700;margin-top:${i?8:0}px">${t}</div>`:""}<button class="feld${M.includes(i)?" x":""}" data-ul="${L.k}" data-pi="${i}" aria-pressed="${M.includes(i)}"><small>${nr||i+1}</small><b style="font-size:14px">${nr?n:(M.includes(i)?"✓":"")}</b>${nr?`<small>${c}</small>`:""}</button>`).join("")}</div></div>`};
  document.getElementById("ulaus").hidden=on;
- document.getElementById("ul").innerHTML=on?LAENDER.filter(L=>!L.s4).map(karte).join(""):"";
- document.getElementById("ankl").innerHTML=LAENDER.filter(L=>L.s4).map(karte).join("");
+ document.getElementById("ul").innerHTML=on?LAENDER.filter(L=>!L.s4).map(karte).join("")+wegHinweis(LAENDER.filter(L=>!L.s4).map(L=>L.k)):"";
+ document.getElementById("ankl").innerHTML=LAENDER.filter(L=>L.s4).map(karte).join("")+wegHinweis(["er","le","sp","ni","ri","ag"]);
 }
 const kSt=key=>(S.c||{})[key]||{s:0};
 const kName=(key,i)=>{const c=KMAP.get(key);return (S.cn||{})[key+"/"+i]||(c&&c.st[i]?c.st[i][1]:"")||""};
@@ -382,7 +386,7 @@ function permRender(){
  const P=S.p=permNeu(S.p);
  const elb0=k=>`<button class="mini elb" data-pel="${k}" aria-pressed="${P.el.includes(k)}">${P.el.includes(k)?"Eliminiert":"Eliminieren"}</button>`;
  const elb=elb0;
- const cls=k=>"pk"+(P.el.includes(k)?" el":"");
+ const cls=k=>"pk"+(weg(k)?" weg":"");
  const ex=EXP.map(([t,txt])=>{const ok=P.x>=t,c=P.xe.includes(t);return `<li class="${ok||c?"":"nein"}"><input type="checkbox" id="xe${t}" data-xe="${t}" ${c?"checked":""} ${ok||c?"":"disabled"}><label for="xe${t}"><span class="nr0">${t}</span> ${esc(txt)}</label></li>`}).join("");
  document.getElementById("perm").innerHTML=
  `<div class="${cls("a")}"><h3>25 · Armee<small>${wert(ARMEE,P.a)} Ruhm · ${P.a}/10 ${elb("a")}</small></h3><p>${P.a<10?"Nächstes Feld kostet "+(P.a+1)+" Schwerter.":"Leiste voll: Vasallenstaat (135) erkunden und wenden."}</p><div class="leiste">${leiste("a",ARMEE,P.a,"⚔")}</div></div>`+
@@ -391,7 +395,7 @@ function permRender(){
  `<div class="${cls("uz")}"><h3>38 · Überzahl<small>${2*P.uz} Ruhm ${elb("uz")}</small></h3><p>Ziel. Wert 2 Ruhm je Person. Trage ein, wie viele Personen du hast.</p><div class="exrow"><button class="mini" data-uz="-5">−5</button><button class="mini" data-uz="-1">−1</button><b>${P.uz}</b><button class="mini" data-uz="1">+1</button><button class="mini" data-uz="5">+5</button></div><p style="margin:0">${P.uz} Personen × 2 = ${2*P.uz} Ruhm</p></div>`+
  `<div class="${cls("gr")}"><h3>39 · Grenzen erweitern<small>${P.gr<0?2*P.gr:0} Ruhm ${elb("gr")}</small></h3><p>Grenze 75 Karten (2. Edition), permanente Karten zählen nicht. −2 Ruhm je fehlende Karte. Trage ein, wie viele Karten fehlen (−) oder über der Grenze liegen (+).</p><div class="exrow"><button class="mini" data-gr="-5">−5</button><button class="mini" data-gr="-1">−1</button><b>${P.gr>0?"+"+P.gr:P.gr}</b><button class="mini" data-gr="1">+1</button><button class="mini" data-gr="5">+5</button></div><p style="margin:0">${P.gr<0?(-P.gr)+" Karten fehlen, also "+(75+P.gr)+" Karten im Königreich.":P.gr>0?P.gr+" Karten über der Grenze, also "+(75+P.gr)+" Karten im Königreich.":"Genau 75 Karten."}</p></div>`+
  `<div class="${cls("hd")}"><h3>40 · Händler<small>${P.hd?25:0} Ruhm ${elb("hd")}</small></h3><p>Ziel. Wert 25 Ruhm, wenn deine Fass-Produktion mindestens 10 beträgt (2. Edition; auf älteren Karten steht 8).</p><div class="exrow"><button class="mini${P.hd?"":" an"}" data-hd="0">Nein</button><button class="mini${P.hd?" an":""}" data-hd="1">Ja</button></div></div>`+
- "";
+ wegHinweis(PERMK);
  document.getElementById("ank").innerHTML=LKARTEN.filter(L=>!L.erw||aktivErw(L.erw)).map(L=>{const F=L.f;const elb=k=>L.noel?"":elb0(k);if(L.frei){const M=P[L.frei];return `<div class="${cls(L.k)}"><h3>${L.nr} · ${L.name}<small>${L.ruhm?L.ruhm(M)+" Ruhm · ":""}${M.length}/${F.length} ${elb(L.k)}</small></h3>${L.extra?`<ul class="ex"><li><input type="checkbox" id="pex${L.k}" data-pex="${L.extra.k}" ${P[L.extra.k]?"checked":""}><label for="pex${L.k}">${L.extra.txt}</label></li></ul>`:""}<p>${L.text}</p><div class="leiste l4">${F.map((w,i)=>`<button class="feld${M.includes(i)?" x":""}" data-pt="${L.frei}" data-pi="${i}" aria-pressed="${M.includes(i)}" aria-label="Feld ${i+1}: ${w}"><small>${i+1}</small><b style="font-size:14px">${w}</b></button>`).join("")}</div></div>`}
  const n=P[L.k];return `<div class="${cls(L.k)}"><h3>${L.nr} · ${L.name}<small>${n}/${F.length} ${elb(L.k)}</small></h3>${L.extra?`<ul class="ex"><li><input type="checkbox" id="pex${L.k}" data-pex="${L.extra.k}" ${P[L.extra.k]?"checked":""}><label for="pex${L.k}">${L.extra.txt}</label></li></ul>`:""}<p>${L.text} ${n<F.length?"Nächstes Feld: "+F[n]+".":"Alle Felder markiert."}</p><div class="leiste l${L.sp||4}">${F.map((w,i)=>{const x=i<n,akt=i===n||i===n-1;return `<button class="feld${x?" x":""}" data-pl="${L.k}" data-pi="${i}" ${akt?"":"disabled"} aria-label="Feld ${i+1}: ${w}"><small>${i+1}</small><b style="font-size:14px">${w}</b></button>`}).join("")}</div></div>`}).join("");
 }
@@ -474,11 +478,11 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.uz){const P=S.p=permNeu(S.p);P.uz=Math.max(0,Math.min(500,P.uz+(+b.dataset.uz)));save();render();}
  else if(b.dataset.gr){const P=S.p=permNeu(S.p);P.gr=Math.max(-75,Math.min(200,P.gr+(+b.dataset.gr)));save();render();}
  else if(b.dataset.pex){const P=S.p=permNeu(S.p);P[b.dataset.pex]=b.checked;save();render();}
- else if(b.dataset.pel){const P=S.p=permNeu(S.p),k=b.dataset.pel;P.el=P.el.includes(k)?P.el.filter(x=>x!==k):[...P.el,k];const ck=Object.keys(LINK).find(c=>LINK[c].includes(k));if(ck){S.c=cNeu(S.c);const st=S.c[ck];if(st&&P.el.includes(k)&&st.z==="k")st.z="e";else if(st&&!P.el.includes(k)&&st.z==="e")st.z="k";}save();render();}
+ else if(b.dataset.pel){const P=S.p=permNeu(S.p),k=b.dataset.pel;P.el=P.el.includes(k)?P.el.filter(x=>x!==k):[...P.el,k];const ck=KEY_OF[k];if(ck&&P.el.includes(k)){S.c=cNeu(S.c);const i=Math.max(0,(LINK[ck]||[]).indexOf(k));S.c[ck]={...(S.c[ck]||{s:i}),z:"e"};}save();render();}
  else if(b.dataset.nav){seite=+b.dataset.nav;zeigeSeite(true);}
  else if(b.dataset.ko){kOffen=kOffen===b.dataset.ko?null:b.dataset.ko;klRender();}
  else if(b.dataset.ks){S.c=cNeu(S.c);const k=b.dataset.ks;S.c[k]={...(S.c[k]||{}),s:+b.dataset.ki};S.c=cNeu(S.c);save();render();}
- else if(b.dataset.kz){S.c=cNeu(S.c);const k=b.dataset.kz,v=b.dataset.kv,st={...(S.c[k]||{s:0})};if(v==="s")delete st.z;else st.z=v;S.c[k]=st;const l=(LINK[k]||[])[st.s||0];if(l){const P=S.p=permNeu(S.p);if(v==="e"&&!P.el.includes(l))P.el=[...P.el,l];else if(v!=="e"&&P.el.includes(l))P.el=P.el.filter(x=>x!==l);}save();render();}
+ else if(b.dataset.kz){S.c=cNeu(S.c);const k=b.dataset.kz,v=b.dataset.kv,st={...(S.c[k]||{s:0})};if(v==="s")delete st.z;else st.z=v;S.c[k]=st;{const P=S.p=permNeu(S.p),ts=Object.keys(KEY_OF).filter(t=>KEY_OF[t]===k),l=(LINK[k]||[])[st.s||0];if(v==="e"&&l&&!P.el.includes(l))P.el=[...P.el,l];else if(v!=="e")P.el=P.el.filter(x=>!ts.includes(x));}save();render();}
  else if(b.dataset.walle){const w=S.w.find(x=>x.id===b.dataset.walle);if(!w)return;const r=berechne();w.k=r.k;w.n=r.n;w.p=r.p;w.e=r.e;wOffen=w.id;save();render();msg(r.fehlt.length?r.fehlt.length+(r.fehlt.length===1?" Karte hat":" Karten haben")+" noch keinen Ruhmwert. Trage ihn auf der Seite „Karten“ ein.":"Ruhm aus allen Seiten übernommen.");}
  else if(b.dataset.wvor){const w=S.w.find(x=>x.id===b.dataset.wid);if(!w)return;const P=permNeu(S.p);const ks=["a","s","gr","uz","hd"].filter(k=>b.dataset.wvor==="p"?!P.el.includes(k):P.el.includes(k));w[b.dataset.wvor]=ks.reduce((a,k)=>a+pRuhm(P,k),0);wOffen=w.id;save();render();}
  else if(b.dataset.wbadd){const w=S.w.find(x=>x.id===b.dataset.wbadd);if(!w)return;w.b.push({n:"",w:0});wOffen=w.id;save();render();const ins=document.querySelectorAll(`[data-wbn][data-wid="${w.id}"]`);ins[ins.length-1]?.focus();}
