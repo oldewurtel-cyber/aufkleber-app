@@ -77,6 +77,7 @@ h2{font-size:20px;margin:28px 0 6px}
 .pk h3 small{font-size:14px;font-weight:400;color:var(--mute);white-space:nowrap}
 .pk p{margin:0 0 8px;font-size:14px;color:var(--mute)}
 .leiste{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.leiste.l3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .leiste.l4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .leiste.l6{grid-template-columns:repeat(6,minmax(0,1fr))}
 .feld{min-height:52px;padding:4px 2px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;gap:2px}
@@ -187,7 +188,7 @@ const K=new Map([...KARTEN,...KARTEN_AMB].map(k=>[String(k[0]),k.slice(1)]));
 const KEY="kl-aufkleber-grundspiel-v1";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gueltig=x=>x&&Array.isArray(x.e)&&x.e.every(e=>e&&typeof e.i==="string"&&ST.some(s=>s[0]===e.s));
-const permNeu=p=>{p=p&&typeof p==="object"?p:{};const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));return{a:n(p.a,10),s:n(p.s,12),sp:n(p.sp,8),ni:n(p.ni,8),spx:Array.isArray(p.spx)?[...new Set(p.spx.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.sp,8)},(_,i)=>i),hd:!!p.hd,uz:Math.max(0,Math.min(500,Math.round(+p.uz||0))),gr:Math.max(-200,Math.min(200,Math.round(+p.gr||0))),rix:Array.isArray(p.rix)?[...new Set(p.rix.filter(v=>Number.isInteger(v)&&v>=0&&v<4))]:[],nix:Array.isArray(p.nix)?[...new Set(p.nix.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.ni,8)},(_,i)=>i),nie:!!p.nie,x:n(p.x,9999),xe:Array.isArray(p.xe)?p.xe.filter(v=>typeof v==="number"):[],el:Array.isArray(p.el)?p.el.filter(v=>["a","s","x","sp","ni","ri","gr","uz","hd"].includes(v)):[]}};
+const permNeu=p=>{p=p&&typeof p==="object"?p:{};const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));return{a:n(p.a,10),s:n(p.s,12),sp:n(p.sp,8),ni:n(p.ni,8),er:n(p.er,12),spx:Array.isArray(p.spx)?[...new Set(p.spx.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.sp,8)},(_,i)=>i),hd:!!p.hd,uz:Math.max(0,Math.min(500,Math.round(+p.uz||0))),gr:Math.max(-200,Math.min(200,Math.round(+p.gr||0))),rix:Array.isArray(p.rix)?[...new Set(p.rix.filter(v=>Number.isInteger(v)&&v>=0&&v<4))]:[],nix:Array.isArray(p.nix)?[...new Set(p.nix.filter(v=>Number.isInteger(v)&&v>=0&&v<8))]:Array.from({length:n(p.ni,8)},(_,i)=>i),nie:!!p.nie,x:n(p.x,9999),xe:Array.isArray(p.xe)?p.xe.filter(v=>typeof v==="number"):[],el:Array.isArray(p.el)?p.el.filter(v=>["a","s","x","sp","ni","ri","gr","uz","hd"].includes(v)):[]}};
 const zahl=v=>{const n=Math.round(+String(v).replace(",","."));return Number.isFinite(n)?Math.max(-9999,Math.min(9999,n)):0};
 const wNeu=w=>Array.isArray(w)?w.filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||Math.random().toString(36).slice(2)),ph:String(x.ph||"G"),k:zahl(x.k),n:zahl(x.n),p:zahl(x.p),e:zahl(x.e),b:Array.isArray(x.b)?x.b.filter(y=>y&&typeof y==="object").map(y=>({n:String(y.n||"").slice(0,60),w:zahl(y.w)})):[],t:String(x.t||"")})):[];
 const pfNeu=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||Math.random().toString(36).slice(2)),ph:String(x.ph||"G"),r:zahl(x.r),t:String(x.t||"")})):[];
@@ -257,7 +258,8 @@ kForm.onsubmit=e=>{e.preventDefault();const n=kIn.value.trim().slice(0,40);if(!n
 let offen=null,akt=null,wahl=null,resetArm=0;
 const ziel=k=>k==="S"?"Schachtel":k==null?"ohne Karte":String(k).startsWith("X:")?"Karte "+String(k).slice(2):"Karte "+k+(K.has(String(k))?" · "+K.get(String(k))[0]:"");
 const nutz=id=>S.e.filter(e=>e.s===id);
-const LKARTEN=[{k:"sp",nr:41,name:"Spielmann",text:"Bleibt im Spiel. Felder in beliebiger Reihenfolge.",frei:"spx",f:["2 Münzen","2 Münzen","2 Münzen","Münze + Holz","Münze + Holz","Münze + Holz","2 Fässer","2 Fässer"]},
+const LKARTEN=[{k:"er",nr:"01",name:"Erforschung",erw:"E",sp:3,noel:true,text:"Ereignis (Erforschungen). Markiere 1 Kästchen von links nach rechts. Zahle dann 1 frei wählbare Ressource je markiertem Kästchen, um 1 Land zu erforschen. Kann nicht vernichtet werden.",f:["1 Ressource","2 Ressourcen","3 Ressourcen","4 Ressourcen","5 Ressourcen","6 Ressourcen","7 Ressourcen","8 Ressourcen","9 Ressourcen","10 Ressourcen","11 Ressourcen","→ weiter"]},
+ {k:"sp",nr:41,name:"Spielmann",text:"Bleibt im Spiel. Felder in beliebiger Reihenfolge.",frei:"spx",f:["2 Münzen","2 Münzen","2 Münzen","Münze + Holz","Münze + Holz","Münze + Holz","2 Fässer","2 Fässer"]},
  {k:"ni",nr:55,name:"Lord Nimrod",text:"Felder in beliebiger Reihenfolge.",frei:"nix",f:["2 Münzen","2 Stein","2 Metall","2 Schwerter","2 Schwerter","3 Schwerter","1 Holz","1 Metall"],extra:{k:"nie",txt:"Zeit: Überfall und Rivale (133 & 134) erkundet"}},
  {k:"ri",nr:134,name:"Ansehnlicher Rivale",text:"Lord Nimrod abwerfen und die Ressourcen für 1 Kästchen zahlen. Beliebige Reihenfolge. Wenn vollständig: weiter (Pfeil).",frei:"rix",ruhm:m=>-5*(4-m.length),f:["5 Münzen","2 Schwerter","3 Schwerter","3 Fässer"]}];
 const ARMEE=[1,4,7,10,14,19,25,32,40,"135"],SCHATZ=[1,2,3,5,7,10,14,19,25,32,40,"→"];
@@ -289,7 +291,8 @@ function wRender(){
 }
 function permRender(){
  const P=S.p=permNeu(S.p);
- const elb=k=>`<button class="mini elb" data-pel="${k}" aria-pressed="${P.el.includes(k)}">${P.el.includes(k)?"Eliminiert":"Eliminieren"}</button>`;
+ const elb0=k=>`<button class="mini elb" data-pel="${k}" aria-pressed="${P.el.includes(k)}">${P.el.includes(k)?"Eliminiert":"Eliminieren"}</button>`;
+ const elb=elb0;
  const cls=k=>"pk"+(P.el.includes(k)?" el":"");
  const ex=EXP.map(([t,txt])=>{const ok=P.x>=t,c=P.xe.includes(t);return `<li class="${ok||c?"":"nein"}"><input type="checkbox" id="xe${t}" data-xe="${t}" ${c?"checked":""} ${ok||c?"":"disabled"}><label for="xe${t}"><span class="nr0">${t}</span> ${esc(txt)}</label></li>`}).join("");
  document.getElementById("perm").innerHTML=
@@ -299,8 +302,8 @@ function permRender(){
  `<div class="${cls("uz")}"><h3>38 · Überzahl<small>${2*P.uz} Ruhm ${elb("uz")}</small></h3><p>Ziel. Wert 2 Ruhm je Person. Trage ein, wie viele Personen du hast.</p><div class="exrow"><button class="mini" data-uz="-5">−5</button><button class="mini" data-uz="-1">−1</button><b>${P.uz}</b><button class="mini" data-uz="1">+1</button><button class="mini" data-uz="5">+5</button></div><p style="margin:0">${P.uz} Personen × 2 = ${2*P.uz} Ruhm</p></div>`+
  `<div class="${cls("gr")}"><h3>39 · Grenzen erweitern<small>${P.gr<0?2*P.gr:0} Ruhm ${elb("gr")}</small></h3><p>Grenze 75 Karten (2. Edition), permanente Karten zählen nicht. −2 Ruhm je fehlende Karte. Trage ein, wie viele Karten fehlen (−) oder über der Grenze liegen (+).</p><div class="exrow"><button class="mini" data-gr="-5">−5</button><button class="mini" data-gr="-1">−1</button><b>${P.gr>0?"+"+P.gr:P.gr}</b><button class="mini" data-gr="1">+1</button><button class="mini" data-gr="5">+5</button></div><p style="margin:0">${P.gr<0?(-P.gr)+" Karten fehlen, also "+(75+P.gr)+" Karten im Königreich.":P.gr>0?P.gr+" Karten über der Grenze, also "+(75+P.gr)+" Karten im Königreich.":"Genau 75 Karten."}</p></div>`+
  `<div class="${cls("hd")}"><h3>40 · Händler<small>${P.hd?25:0} Ruhm ${elb("hd")}</small></h3><p>Ziel. Wert 25 Ruhm, wenn deine Fass-Produktion mindestens 10 beträgt (2. Edition; auf älteren Karten steht 8).</p><div class="exrow"><button class="mini${P.hd?"":" an"}" data-hd="0">Nein</button><button class="mini${P.hd?" an":""}" data-hd="1">Ja</button></div></div>`+
- LKARTEN.map(L=>{const F=L.f;if(L.frei){const M=P[L.frei];return `<div class="${cls(L.k)}"><h3>${L.nr} · ${L.name}<small>${L.ruhm?L.ruhm(M)+" Ruhm · ":""}${M.length}/${F.length} ${elb(L.k)}</small></h3>${L.extra?`<ul class="ex"><li><input type="checkbox" id="pex${L.k}" data-pex="${L.extra.k}" ${P[L.extra.k]?"checked":""}><label for="pex${L.k}">${L.extra.txt}</label></li></ul>`:""}<p>${L.text}</p><div class="leiste l4">${F.map((w,i)=>`<button class="feld${M.includes(i)?" x":""}" data-pt="${L.frei}" data-pi="${i}" aria-pressed="${M.includes(i)}" aria-label="Feld ${i+1}: ${w}"><small>${i+1}</small><b style="font-size:14px">${w}</b></button>`).join("")}</div></div>`}
- const n=P[L.k];return `<div class="${cls(L.k)}"><h3>${L.nr} · ${L.name}<small>${n}/${F.length} ${elb(L.k)}</small></h3>${L.extra?`<ul class="ex"><li><input type="checkbox" id="pex${L.k}" data-pex="${L.extra.k}" ${P[L.extra.k]?"checked":""}><label for="pex${L.k}">${L.extra.txt}</label></li></ul>`:""}<p>${L.text} ${n<F.length?"Nächstes Feld: "+F[n]+".":"Alle Felder markiert."}</p><div class="leiste l4">${F.map((w,i)=>{const x=i<n,akt=i===n||i===n-1;return `<button class="feld${x?" x":""}" data-pl="${L.k}" data-pi="${i}" ${akt?"":"disabled"} aria-label="Feld ${i+1}: ${w}"><small>${i+1}</small><b style="font-size:14px">${w}</b></button>`}).join("")}</div></div>`}).join("");
+ LKARTEN.filter(L=>!L.erw||aktivErw(L.erw)).map(L=>{const F=L.f;const elb=k=>L.noel?"":elb0(k);if(L.frei){const M=P[L.frei];return `<div class="${cls(L.k)}"><h3>${L.nr} · ${L.name}<small>${L.ruhm?L.ruhm(M)+" Ruhm · ":""}${M.length}/${F.length} ${elb(L.k)}</small></h3>${L.extra?`<ul class="ex"><li><input type="checkbox" id="pex${L.k}" data-pex="${L.extra.k}" ${P[L.extra.k]?"checked":""}><label for="pex${L.k}">${L.extra.txt}</label></li></ul>`:""}<p>${L.text}</p><div class="leiste l4">${F.map((w,i)=>`<button class="feld${M.includes(i)?" x":""}" data-pt="${L.frei}" data-pi="${i}" aria-pressed="${M.includes(i)}" aria-label="Feld ${i+1}: ${w}"><small>${i+1}</small><b style="font-size:14px">${w}</b></button>`).join("")}</div></div>`}
+ const n=P[L.k];return `<div class="${cls(L.k)}"><h3>${L.nr} · ${L.name}<small>${n}/${F.length} ${elb(L.k)}</small></h3>${L.extra?`<ul class="ex"><li><input type="checkbox" id="pex${L.k}" data-pex="${L.extra.k}" ${P[L.extra.k]?"checked":""}><label for="pex${L.k}">${L.extra.txt}</label></li></ul>`:""}<p>${L.text} ${n<F.length?"Nächstes Feld: "+F[n]+".":"Alle Felder markiert."}</p><div class="leiste l${L.sp||4}">${F.map((w,i)=>{const x=i<n,akt=i===n||i===n-1;return `<button class="feld${x?" x":""}" data-pl="${L.k}" data-pi="${i}" ${akt?"":"disabled"} aria-label="Feld ${i+1}: ${w}"><small>${i+1}</small><b style="font-size:14px">${w}</b></button>`}).join("")}</div></div>`}).join("");
 }
 function render(){
  permRender();wRender();
@@ -454,7 +457,7 @@ kRender();render();
 </script>
 <script>
 /* Neue Version holen: GitHub Pages und iOS halten index.html bis zu 10 Minuten im Zwischenspeicher. */
-(function(){var V="b4da3f6900";
+(function(){var V="8ddc137055";
  function pruef(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){
   if(d&&d.v&&d.v!==V){try{if(sessionStorage.getItem("kl-upd")===d.v)return;sessionStorage.setItem("kl-upd",d.v)}catch(e){}
    location.replace(location.pathname+"?v="+d.v);}}).catch(function(){});}
