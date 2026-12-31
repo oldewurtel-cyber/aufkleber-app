@@ -187,6 +187,7 @@ h2{font-size:20px;margin:28px 0 6px}
 <label for="kq">Auf welche Karte? Nummer oder Name</label>
 <input id="kq" autocomplete="off" inputmode="text" placeholder="z. B. 12, A5 oder Quarry">
 <div class="treffer" id="tr"></div>
+<div id="stwrap" hidden><label>Auf welche Seite / Stufe?</label><div class="treffer" id="stw"></div></div>
 <div class="acts"><button id="ab">Abbrechen</button><button id="ok" class="kleb">Kleben</button></div>
 </div></div>
 <script>
@@ -306,7 +307,9 @@ document.getElementById("kab").onclick=()=>{kForm.hidden=true};
 kForm.onsubmit=e=>{e.preventDefault();const n=kIn.value.trim().slice(0,40);if(!n)return;kForm.hidden=true;
  if(kModus==="ren"){KL.liste.find(k=>k.id===KL.aktiv).name=n;idxSpeichern();kRender();msg("Umbenannt.");return;}
  const id="k"+Date.now().toString(36),cn=cnNeu(S.cn);KL.liste.push({id,name:n});wechsle(id);if(Object.keys(cn).length&&!S.e.length){S.cn=cn;save();}msg("„"+n+"“ angelegt. Das vorige Königreich bleibt gespeichert, du kannst oben jederzeit zurückwechseln.");};
-let offen=null,akt=null,wahl=null,resetArm=0;
+let offen=null,akt=null,wahl=null,wahlSt=null,resetArm=0;
+const stTxt=(k,st)=>{if(st==null||!KMAP.has(String(k)))return "";const d=KMAP.get(String(k)).st[st];return d?" ("+d[0]+(kName(String(k),st)?" · "+kName(String(k),st):"")+")":""};
+function stwRender(){const w=document.getElementById("stwrap"),k=wahl==null?null:String(wahl);if(!k||!KMAP.has(k)||KMAP.get(k).st.length<2){w.hidden=true;wahlSt=null;return}const st=KMAP.get(k).st;if(wahlSt==null||wahlSt>=st.length)wahlSt=kSt(k).s||0;w.hidden=false;document.getElementById("stw").innerHTML=st.map((d,j)=>`<button data-wst="${j}" class="${j===wahlSt?"sel":""}">${esc(d[0])}${kName(k,j)?" · "+esc(kName(k,j)):""}</button>`).join("")}
 const ziel=k=>k==="S"?"Schachtel":k==null?"ohne Karte":String(k).startsWith("X:")?"Karte "+String(k).slice(2):"Karte "+k+(K.has(String(k))&&K.get(String(k)).length?" · "+K.get(String(k))[0]:"");
 const nutz=id=>S.e.filter(e=>e.s===id);
 const PTR=[3,6,10,15,22,30,38,48,60,75];
@@ -342,7 +345,7 @@ function ulRender(){
 }
 const kSt=key=>(S.c||{})[key]||{s:0};
 const kName=(key,i)=>{const c=KMAP.get(key);return (S.cn||{})[key+"/"+i]||(c&&c.st[i]?c.st[i][1]:"")||""};
-const stRuhm=key=>S.e.filter(e=>String(e.k)===key).reduce((a,e)=>{const m=/^Ruhm (\d+)$/.exec((ST.find(x=>x[0]===e.s)||[])[1]||"");return a+(m?+m[1]:0)},0);
+const stRuhm=key=>S.e.filter(e=>String(e.k)===key&&(e.st==null||e.st===(kSt(key).s||0))).reduce((a,e)=>{const m=/^Ruhm (\d+)$/.exec((ST.find(x=>x[0]===e.s)||[])[1]||"");return a+(m?+m[1]:0)},0);
 function kRuhm(key){const c=KMAP.get(key),st=kSt(key),i=Math.min(st.s||0,c.st.length-1),d=c.st[i],P=permNeu(S.p),l=(LINK[key]||[])[i]||null;let v,fehlt=false;
  if(l)v=pRuhm(P,l);else if(typeof st.r==="number")v=st.r;else if(typeof d[2]==="number")v=d[2];else{v=0;fehlt=true}
  return {v:v+stRuhm(key),fehlt,l,i,d}}
@@ -370,7 +373,7 @@ function klRender(){
 <div class="rw"><span>Status</span>${Object.entries(ZL).map(([v,l])=>`<button class="mini" data-kz="${key}" data-kv="${v}" aria-pressed="${z===v}">${l}</button>`).join("")}</div>
 <div class="rw"><span>Ruhm${g.l?" (kommt von der Seite „"+(PERMK.includes(g.l)?"Permanent":"Ankreuzen")+"“)":typeof stg[i][2]==="string"?" (laut Karte: "+esc(stg[i][2])+")":""}${stRuhm(key)?", Aufkleber +"+stRuhm(key):""}</span>${g.l?`<b>${g.v}</b>`:`<input inputmode="numeric" data-kr="${key}" value="${typeof st.r==="number"?st.r:""}" placeholder="${typeof stg[i][2]==="number"?stg[i][2]+" (laut Karte)":"Ruhm eintragen"}" aria-label="Ruhm">`}</div>
 <div class="rw"><span>Name dieser Seite</span><input data-kn="${key}" data-ki="${i}" value="${esc((S.cn||{})[key+"/"+i]||"")}" placeholder="${esc(stg[i][1]||"Name eintragen")}" aria-label="Name"></div>
-<div class="rw"><span>Aufkleber auf dieser Karte</span>${kl.length?kl.map(e=>{const t=ST.find(x=>x[0]===e.s),m=/^Ruhm (\d+)$/.exec(t?t[1]:"");return `<span class="kst${m?" k":""}">${esc(anz(e.s))} ${esc(t?t[1]:"")}${m?" (+"+m[1]+" Ruhm)":""}</span>`}).join(" "):"<small>keine</small>"}</div></div>`}
+<div class="rw"><span>Aufkleber auf dieser Karte</span>${kl.length?kl.map(e=>{const t=ST.find(x=>x[0]===e.s),m=/^Ruhm (\d+)$/.exec(t?t[1]:"");return `<span class="kst${m?" k":""}">${esc(anz(e.s))} ${esc(t?t[1]:"")}${e.st!=null?" · "+esc(KMAP.get(key).st[e.st]?KMAP.get(key).st[e.st][0]:""):""}${m?" (+"+m[1]+" Ruhm)":""}</span>`}).join(" "):"<small>keine</small>"}</div></div>`}
   return h}).join("")+(out.length>300?`<p class="hint">Es werden die ersten 300 von ${out.length} Karten gezeigt. Suche oder filtere, um die übrigen zu sehen.</p>`:""):`<p class="empty">Keine Karte passt.</p>`;
 }
 const TITEL={1:"Spiel",2:"Kleber",3:"Permanente Karten",4:"Zum Ankreuzen",5:"Unerforschte Länder",6:"Alle Karten"};
@@ -426,7 +429,7 @@ function render(){
  const zeile=([id,name,n,c])=>{
   const u=nutz(id),rest=n-u.length;
   const dots=Array.from({length:n},(_,i)=>`<span class="dot${i>=rest?" weg":""}"></span>`).join("");
-  const list=offen===id?`<ul class="used">${u.length?u.map(e=>`<li><span>${esc(ziel(e.k))} <small>${esc(e.t)}</small></span><button class="mini" data-undo="${e.i}">Lösen</button></li>`).join(""):`<li><small>Noch keiner geklebt.</small></li>`}</ul>`:"";
+  const list=offen===id?`<ul class="used">${u.length?u.map(e=>`<li><span>${esc(ziel(e.k)+stTxt(e.k,e.st))} <small>${esc(e.t)}</small></span><button class="mini" data-undo="${e.i}">Lösen</button></li>`).join(""):`<li><small>Noch keiner geklebt.</small></li>`}</ul>`:"";
   return `<div class="row${rest?"":" leer"}" style="--c:${c}"><div class="nr">${nrHtml(id)}</div><div class="mid" data-open="${id}"><div class="name">${esc(name)}</div><div class="dots">${dots}</div></div><div class="right"><div class="cnt"><b>${rest}</b> übrig</div><button class="kleb" data-k="${id}" ${rest?"":"disabled"}>Kleben</button></div>${list}</div>`;
  };
  document.getElementById("sheet").innerHTML=GR.filter(([g])=>an(g)).map(([g,titel,sperr])=>{const l=ST.filter(x=>grp(x[0])===g),n=l.reduce((a,s)=>a+s[2],0),u=l.reduce((a,s)=>a+nutz(s[0]).length,0);
@@ -434,7 +437,7 @@ function render(){
   const sp=sperr&&!u?` <button class="mini lnk" data-sperr="${g}">Sperren</button>`:"";
   return `<h2 class="grp">${esc(titel)}<small>${u} / ${n} verbraucht${sp}</small></h2>`+l.map(zeile).join("")}).join("");
  const L=S.e.slice(-8).reverse();
- document.getElementById("log").innerHTML=L.length?L.map(e=>{const s=ST.find(x=>x[0]===e.s);return `<li><span><b>${esc(anz(e.s))}</b>${tag(e.s)?" "+tag(e.s):""} ${esc(s?s[1]:"")} → ${esc(ziel(e.k))} <small>${esc(e.t)}</small></span><button class="mini" data-undo="${e.i}">Lösen</button></li>`}).join(""):`<li class="empty">Noch nichts geklebt. Tippe bei einem Aufkleber auf „Kleben“.</li>`;
+ document.getElementById("log").innerHTML=L.length?L.map(e=>{const s=ST.find(x=>x[0]===e.s);return `<li><span><b>${esc(anz(e.s))}</b>${tag(e.s)?" "+tag(e.s):""} ${esc(s?s[1]:"")} → ${esc(ziel(e.k)+stTxt(e.k,e.st))} <small>${esc(e.t)}</small></span><button class="mini" data-undo="${e.i}">Lösen</button></li>`}).join(""):`<li class="empty">Noch nichts geklebt. Tippe bei einem Aufkleber auf „Kleben“.</li>`;
 }
 function treffer(){
  const q=document.getElementById("kq").value.trim().toLowerCase();
@@ -449,9 +452,10 @@ function treffer(){
  if(frei_&&frei_.length<=24&&!K.has(Q)){b.push(["X:"+frei_,"Karte „"+frei_+"“"]);if(String(wahl).startsWith("X:")&&wahl!=="X:"+frei_)wahl=null;}
  b.push(["S","Schachtel"],["N","ohne Karte"]);
  document.getElementById("tr").innerHTML=b.map(([v,l])=>`<button data-w="${v}" class="${String(wahl??"N")===String(v)?"sel":""}">${esc(l)}</button>`).join("");
+ stwRender();
 }
 function oeffnen(id){
- akt=id;wahl=null;const s=ST.find(x=>x[0]===id);
+ akt=id;wahl=null;wahlSt=null;const s=ST.find(x=>x[0]===id);
  document.getElementById("dt").innerHTML=`<span class="nr" style="--c:${s[3]}">${nrHtml(id)}</span>${esc(s[1])}`;
  document.getElementById("kq").value="";treffer();
  document.getElementById("bg").hidden=false;
@@ -462,7 +466,7 @@ function kleben(){
  if(!akt)return;
  const s=ST.find(x=>x[0]===akt);if(nutz(akt).length>=s[2])return zu();
  const d=new Date();
- S.e.push({i:Date.now().toString(36)+Math.random().toString(36).slice(2,5),s:akt,k:wahl,t:d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})});
+ S.e.push({i:Date.now().toString(36)+Math.random().toString(36).slice(2,5),s:akt,k:wahl,...(wahlSt!=null&&wahl!=null&&KMAP.has(String(wahl))?{st:wahlSt}:{}),t:d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})});
  save();zu();render();
 }
  document.addEventListener("change",ev=>{const t=ev.target;if(!t.dataset)return;
@@ -485,7 +489,7 @@ document.addEventListener("change",ev=>{
 });
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d.dataset&&d.dataset.wd&&d.open)wOffen=d.dataset.wd},true);
 document.addEventListener("click",ev=>{
- const b=ev.target.closest("[data-k],[data-open],[data-undo],[data-w],[data-frei],[data-sperr],[data-erw],[data-pl],[data-xa],[data-xe],[data-xa2],[data-xe2],[data-pel],[data-pex],[data-gr],[data-uz],[data-hd],[data-ul],[data-pt],[data-wvor],[data-wbadd],[data-wbdel],[data-wdel],[data-wpf],[data-ko],[data-ks],[data-kz],[data-nav],[data-walle],[data-pfdel],#wneu");
+ const b=ev.target.closest("[data-k],[data-open],[data-undo],[data-w],[data-wst],[data-frei],[data-sperr],[data-erw],[data-pl],[data-xa],[data-xe],[data-xa2],[data-xe2],[data-pel],[data-pex],[data-gr],[data-uz],[data-hd],[data-ul],[data-pt],[data-wvor],[data-wbadd],[data-wbdel],[data-wdel],[data-wpf],[data-ko],[data-ks],[data-kz],[data-nav],[data-walle],[data-pfdel],#wneu");
  if(!b)return;
  if(b.dataset.k)oeffnen(b.dataset.k);
  else if(b.dataset.open){offen=offen===b.dataset.open?null:b.dataset.open;render();}
@@ -518,7 +522,8 @@ document.addEventListener("click",ev=>{
   if(!S.x.includes(k)){const n=S.e.filter(e=>erwVon(grp(e.s))===k).length;msg(n?"Ausgeblendet. Die "+n+" geklebten Sticker bleiben gespeichert und erscheinen wieder, wenn du die Erweiterung aktivierst.":"Erweiterung ausgeblendet.")}else msg("");}
  else if(b.dataset.frei){if(!S.f.includes(b.dataset.frei))S.f.push(b.dataset.frei);save();render();}
  else if(b.dataset.sperr){S.f=S.f.filter(g=>g!==b.dataset.sperr);save();render();}
- else if(b.dataset.w){const v=b.dataset.w;wahl=v==="N"?null:v;treffer();}
+ else if(b.dataset.w){const v=b.dataset.w;wahl=v==="N"?null:v;wahlSt=null;treffer();}
+ else if(b.dataset.wst){wahlSt=+b.dataset.wst;stwRender();}
 });
 document.getElementById("kq").addEventListener("input",treffer);
 document.getElementById("kq").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();kleben();}});
@@ -528,7 +533,7 @@ document.getElementById("bg").addEventListener("click",e=>{if(e.target.id==="bg"
 const msg=t=>{document.getElementById("msg").textContent=t};
 document.getElementById("copy").onclick=async()=>{
  const z=["Aufkleber: "+S.e.length+" von "+SUM+" verbraucht",""];
- for(const [id,name,n] of ST){const u=nutz(id);if(!frei(grp(id)))continue;z.push((tag(id)?tag(id)+" ":"")+anz(id)+" "+name+": "+(n-u.length)+" von "+n+" übrig"+(u.length?" ("+u.map(e=>ziel(e.k)).join(", ")+")":""));}
+ for(const [id,name,n] of ST){const u=nutz(id);if(!frei(grp(id)))continue;z.push((tag(id)?tag(id)+" ":"")+anz(id)+" "+name+": "+(n-u.length)+" von "+n+" übrig"+(u.length?" ("+u.map(e=>ziel(e.k)+stTxt(e.k,e.st)).join(", ")+")":""));}
  try{await navigator.clipboard.writeText(z.join("\n"));msg("Kopiert.")}catch(_){msg("Kopieren nicht möglich in dieser Ansicht.")}
 };
 document.getElementById("reset").onclick=e=>{
