@@ -534,7 +534,7 @@ function klRender(){
  const r=berechne();
  document.getElementById("ksum").innerHTML=`${r.anz} Karten im Königreich oder eliminiert · <b>${r.k-r.n+r.p+r.e} Ruhm</b>`+(r.gp?` · davon ${r.gp} gepeinigt (Ruhm als permanent)`:"")+(r.fehlt.length?` · ${r.fehlt.length} ohne Ruhmwert`:"");
  el.innerHTML=out.length?out.slice(0,300).map(([key,stg,st,z,i])=>{const g=kRuhm(key),name=kName(key,i);
-  let h=`<button class="kz" data-ko="${key}" aria-expanded="${kOffen===key}"><span class="knr">${key}</span><span class="kna">${esc(name||"Karte "+key)}<small>${esc(stg[i][0])}${permNeu(S.p).gp.includes(key)?" · gepeinigt":""}</small>${prTxt(key,i)?`<small style="color:var(--warn)">${prTxt(key,i)}</small>`:""}</span><span class="kst ${z}">${ZL[z]}</span><span class="kru">${g.fehlt?"?":g.v}</span></button>`;
+  let h=`<button class="kz" data-ko="${key}" aria-expanded="${kOffen===key}"><span class="knr">${key}</span><span class="kna">${esc(name||"Karte "+key)}<small>${esc(stg[i][0])}${permNeu(S.p).gp.includes(key)?" · gepeinigt, permanent":""}</small>${prTxt(key,i)?`<small style="color:var(--warn)">${prTxt(key,i)}</small>`:""}</span><span class="kst ${z}">${ZL[z]}</span><span class="kru">${g.fehlt?"?":g.v}</span></button>`;
   if(kOffen===key){const kl=S.e.filter(e=>String(e.k)===key);
    h+=`<div class="kdet"><div class="rw"><span>Seite und Drehung</span>${stg.map((d,j)=>`<button class="mini" data-ks="${key}" data-ki="${j}" aria-pressed="${j===i}">${esc(d[0])}${kName(key,j)?" · "+esc(kName(key,j)):""}</button>`).join("")}</div>
 <div class="rw"><span>Status</span>${Object.entries(ZL).map(([v,l])=>`<button class="mini" data-kz="${key}" data-kv="${v}" aria-pressed="${z===v}">${l}</button>`).join("")}</div>
@@ -551,7 +551,7 @@ const PUD={E:[7,1,-1],A:[11,0,0],AB:[10,1,0],F2:[6,2,0],F16:[8,2,2],F30:[7,2,2]}
 const PUH={E:"Wähle zuerst Personen, bis du 3 hast. Danach darfst du 1 Karte retten, das ist bei der Anzahl schon abgezogen.",A:"−1 Ruhm für jede permanente Karte, die du nicht eliminierst.",F16:"In der Anzahl stecken 2 der 5 nicht permanenten Karten mit dem meisten Ruhm. Sie kommen zuerst dran.",F30:"In der Anzahl stecken 2 freundliche Ereignisse. Sie kommen zuerst dran."};
 const puDef=ph=>{const d=PUD[ph]||[12,1,0],b=(S.c||{}).F132;return puNeu({x:d[0]+(b&&b.z==="k"&&b.s===1?1:0),q:d[1],m:d[2],d:0,n:null,l:[]})};
 const NOD=new Set(["23","30","37","47","68","139","A0","B0","E0","F0","F1","F2","F16","F30","F45","F64","F71","F88","F106","F123","F140"]);
-const istPerm=key=>{const q=kRuhm(key);return !!(q.d[3]||(q.l&&PERMK.includes(q.l)))};
+const istPerm=key=>{const q=kRuhm(key);return !!(permNeu(S.p).gp.includes(key)||q.d[3]||(q.l&&PERMK.includes(q.l)))};
 const imReich=()=>{const r=[];for(const [ex] of ERW)if(aktivErw(ex)&&KD[ex])for(const [nr] of KD[ex]){const key=PRE[ex]+nr;if(kSt(key).z==="k"&&!NOD.has(key))r.push(key)}return r};
 const stapel=()=>imReich().filter(k=>!istPerm(k)).length;
 let puQ={id:null,q:""};
