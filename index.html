@@ -124,6 +124,7 @@ h2{font-size:20px;margin:28px 0 6px}
 .acts{display:flex;gap:8px;margin-top:12px}
 .acts button{flex:1}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(6,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px max(4px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px))}
+details.schachtel{margin-top:14px}details.schachtel>summary{cursor:pointer;font-weight:600;color:var(--mute);min-height:44px;display:flex;align-items:center}
 .nav button{border:0;background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:600;min-height:46px;padding:0 2px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nav button[aria-current=page]{color:var(--go);background:color-mix(in srgb,var(--go) 12%,transparent)}
 .wrap{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important}
@@ -194,6 +195,7 @@ h2{font-size:20px;margin:28px 0 6px}
 </section>
 <p class="hint" id="msg"></p>
 </div>
+<button id="zurueck" class="mini" hidden style="position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.2)">↶ Rückgängig</button>
 <nav class="nav" id="nav" aria-label="Seiten"><button data-nav="1">Spiel</button><button data-nav="2">Kleber</button><button data-nav="3">Permanent</button><button data-nav="4">Ankreuzen</button><button data-nav="5">Länder</button><button data-nav="6">Karten</button></nav>
 <div class="sheetbg" id="bg" hidden><div class="dlg" role="dialog" aria-modal="true">
 <h3 id="dt"></h3>
@@ -426,7 +428,11 @@ const sync=(t,c)=>{const el=document.getElementById("sync");el.textContent=t;el.
 const lokLies=id=>{try{return JSON.parse(localStorage.getItem(lkey(id))||"null")||{}}catch(_){return {}}};
 const lokOffen=(id,g,o)=>{try{localStorage.setItem(lkey(id),JSON.stringify({...S,g,offen:o}))}catch(_){}};
 let laeuft=0;
-const save=()=>{
+let zStapel=[],zLetzt=null,zKid=null;
+const zMerken=()=>{if(zKid!==KL.aktiv){zStapel=[];zKid=KL.aktiv}zLetzt=JSON.stringify(S);const u=document.getElementById("zurueck");if(u)u.hidden=!zStapel.length};
+const zurueck=()=>{if(zKid!==KL.aktiv||!zStapel.length)return;const a=zStapel.pop();S=neu(JSON.parse(a));zLetzt=null;save(1);render();msg("Letzten Schritt rückgängig gemacht.")};
+const save=(ohneZ)=>{
+ if(!ohneZ&&zLetzt&&zKid===KL.aktiv){const j=JSON.stringify(S);if(j!==zLetzt){zStapel.push(zLetzt);if(zStapel.length>30)zStapel.shift();zLetzt=j}}
  const kid=KL.aktiv,g=new Date().toISOString();lokOffen(kid,g,1);
  if(!ref)return;
  const r=ref;
@@ -550,7 +556,7 @@ function klRender(){
   if(q&&!(key.toLowerCase()===q||String(nr)===q||stg.some((d,j)=>kName(key,j).toLowerCase().includes(q))))continue;
   out.push([key,stg,st,z,Math.min(st.s||0,stg.length-1)])}}
  const r=berechne();
- document.getElementById("ksum").innerHTML=`${r.anz} Karten im Königreich oder eliminiert · <b>${r.k-r.n+r.p+r.e} Ruhm</b>`+(r.gp?` · davon ${r.gp} gepeinigt (Ruhm als permanent)`:"")+(r.fehlt.length?` · ${r.fehlt.length} ohne Ruhmwert`:"")+(()=>{const Z=zaehlen();return `<br>Im Königreich: ${Z.pers} Personen · ${Z.geb} Gebäude mit Produktion · Fass-Produktion ${Z.fass}${Z.fassOder?` (bis ${Z.fass+Z.fassOder} mit Wahl)`:""}`})();
+ document.getElementById("ksum").innerHTML=`${r.anz} Karten im Königreich oder eliminiert · <b>${r.k-r.n+r.p+r.e} Ruhm</b>`+(r.gp?` · davon ${r.gp} gepeinigt (Ruhm als permanent)`:"")+(r.fehlt.length?` · ${r.fehlt.length} ohne Ruhmwert`:"")+(()=>{const Z=zaehlen();return `<br>Im Königreich: ${Z.pers} ${Z.pers===1?"Person":"Personen"} · ${Z.geb} Gebäude mit Produktion · Fass-Produktion ${Z.fass}${Z.fassOder?` (bis ${Z.fass+Z.fassOder} mit Wahl)`:""}`})();
  el.innerHTML=out.length?out.slice(0,300).map(([key,stg,st,z,i])=>{const g=kRuhm(key),name=kName(key,i);
   let h=`<button class="kz" data-ko="${key}" aria-expanded="${kOffen===key}"><span class="knr">${key}</span><span class="kna">${esc(name||"Karte "+key)}<small>${esc(stg[i][0])}${permNeu(S.p).gp.includes(key)?" · gepeinigt, permanent":""}</small>${kInfo(key,i)?`<small>${esc(kInfo(key,i)[0])}${kProd(key,i).length?" · "+esc(prodTxt(kProd(key,i))):""}</small>`:""}${prTxt(key,i)?`<small style="color:var(--warn)">${prTxt(key,i)}</small>`:""}</span><span class="kst ${z}">${ZL[z]}</span><span class="kru">${g.fehlt?"?":g.v}</span></button>`;
   if(kOffen===key){const kl=S.e.filter(e=>String(e.k)===key);
@@ -630,7 +636,7 @@ function permRender(){
  const P=S.p=permNeu(S.p);
  const elb0=k=>`<button class="mini elb" data-pel="${k}" aria-pressed="${P.el.includes(k)}">${P.el.includes(k)?"Eliminiert":"Eliminieren"}</button>`;
  const elb=elb0;
- const cls=k=>"pk"+(weg(k)?" weg":"");
+ const cls=k=>"pk"+(weg(k)?" weg":"")+(KEY_OF[k]?`" data-kk="${KEY_OF[k]}`:"");
  const ex=EXP.map(([t,txt])=>{const ok=P.x>=t,c=P.xe.includes(t);return `<li class="${ok||c?"":"nein"}"><input type="checkbox" id="xe${t}" data-xe="${t}" ${c?"checked":""} ${ok||c?"":"disabled"}><label for="xe${t}"><span class="nr0">${t}</span> ${esc(txt)}</label></li>`}).join("");
  document.getElementById("perm").innerHTML=
  (rs("25")===1?`<div class="${cls("a")}"><h3>25 · Große Armee<small>${pRuhm(P,"a")} Ruhm · ${P.a2}/5 ${elb("a")}</small></h3><p>Permanent. 50 Ruhm + höchstes markiertes Feld. ${P.a2<5?"Nächstes Feld kostet "+GAK[P.a2]+" Schwerter.":"Alle Felder markiert."}</p><div class="leiste">${GA.map((w,i)=>{const x=i<P.a2,akt=i===P.a2||i===P.a2-1;return `<button class="feld${x?" x":""}" data-pl="a2" data-pi="${i}" ${akt?"":"disabled"}><small>${GAK[i]} ⚔</small><b>${w}</b></button>`}).join("")}</div></div>`:
@@ -639,7 +645,7 @@ function permRender(){
  `<div class="${cls("s")}"><h3>26 · Schatzhaus<small>${wert(SCHATZ,P.s)} Ruhm · ${P.s}/12 ${elb("s")}</small></h3><p>${P.s<12?"Nächstes Feld kostet "+(P.s+1)+" Münzen.":"Leiste voll: Karte wenden."}</p><div class="leiste l6">${leiste("s",SCHATZ,P.s,"●")}</div></div>`)+
  (rs("27")===1?`<div class="${cls("x")}"><h3>27 · Massenexport<small>25 Ruhm · ${P.x2} Fässer ${elb("x")}</small></h3><p>Permanent. Zahle hier Fässer und notiere, wie viele du gezahlt hast. Zwischen Runden darfst du die Effekte nutzen, für die du genug gezahlt hast.</p><div class="exrow"><button class="mini" data-xa2="-1">−1</button><b>${P.x2}</b><button class="mini" data-xa2="1">+1</button><button class="mini" data-xa2="5">+5</button><button class="mini" data-xa2="10">+10</button></div><ul class="ex">${EXP2.map(([t,txt])=>{const ok=P.x2>=t,c=P.xe2.includes(t);return `<li class="${ok||c?"":"nein"}"><input type="checkbox" id="xf${t}" data-xe2="${t}" ${c?"checked":""} ${ok||c?"":"disabled"}><label for="xf${t}"><span class="nr0">${t}</span> ${esc(txt)}</label></li>`}).join("")}</ul></div>`:
  `<div class="${cls("x")}"><h3>27 · Export<small>${P.x} Fässer ${elb("x")}</small></h3><div class="exrow"><button class="mini" data-xa="-1">−1</button><b>${P.x}</b><button class="mini" data-xa="1">+1</button><button class="mini" data-xa="5">+5</button><button class="mini" data-xa="10">+10</button></div><ul class="ex">${ex}</ul></div>`)+
- `<div class="${cls("uz")}"><h3>38 · Überzahl<small>${2*P.uz} Ruhm ${elb("uz")}</small></h3><p>Ziel. Wert 2 Ruhm je Person. Trage ein, wie viele Personen du hast.</p><div class="exrow"><button class="mini" data-uz="-5">−5</button><button class="mini" data-uz="-1">−1</button><b>${P.uz}</b><button class="mini" data-uz="1">+1</button><button class="mini" data-uz="5">+5</button></div><p style="margin:0">${P.uz} Personen × 2 = ${2*P.uz} Ruhm</p>${(()=>{const n=zaehlen().pers;return `<p class="hint">Laut Karten im Königreich: ${n} Personen${n!==P.uz?` <button class="mini" data-uz="${n-P.uz}">Übernehmen</button>`:" ✓"}</p>`})()}</div>`+
+ `<div class="${cls("uz")}"><h3>38 · Überzahl<small>${2*P.uz} Ruhm ${elb("uz")}</small></h3><p>Ziel. Wert 2 Ruhm je Person. Trage ein, wie viele Personen du hast.</p><div class="exrow"><button class="mini" data-uz="-5">−5</button><button class="mini" data-uz="-1">−1</button><b>${P.uz}</b><button class="mini" data-uz="1">+1</button><button class="mini" data-uz="5">+5</button></div><p style="margin:0">${P.uz} Personen × 2 = ${2*P.uz} Ruhm</p>${(()=>{const n=zaehlen().pers;return `<p class="hint">Laut Karten im Königreich: ${n} ${n===1?"Person":"Personen"}${n!==P.uz?` <button class="mini" data-uz="${n-P.uz}">Übernehmen</button>`:" ✓"}</p>`})()}</div>`+
  `<div class="${cls("gr")}"><h3>39 · Grenzen erweitern<small>${P.gr<0?2*P.gr:0} Ruhm ${elb("gr")}</small></h3><p>Grenze 75 Karten (2. Edition), permanente Karten zählen nicht. −2 Ruhm je fehlende Karte. Trage ein, wie viele Karten fehlen (−) oder über der Grenze liegen (+).</p><div class="exrow"><button class="mini" data-gr="-5">−5</button><button class="mini" data-gr="-1">−1</button><b>${P.gr>0?"+"+P.gr:P.gr}</b><button class="mini" data-gr="1">+1</button><button class="mini" data-gr="5">+5</button></div><p style="margin:0">${P.gr<0?(-P.gr)+" Karten fehlen, also "+(75+P.gr)+" Karten im Königreich.":P.gr>0?P.gr+" Karten über der Grenze, also "+(75+P.gr)+" Karten im Königreich.":"Genau 75 Karten."}</p>${(()=>{const n=stapel(),g=Math.max(-75,n-75);return `<p class="hint">Laut App: ${n} Karten ohne permanente${g!==P.gr?` <button class="mini" data-gr="${g-P.gr}">Übernehmen</button>`:" ✓"}</p>`})()}</div>`+
  `<div class="${cls("hd")}"><h3>40 · Händler<small>${P.hd?25:0} Ruhm ${elb("hd")}</small></h3><p>Ziel. Wert 25 Ruhm, wenn deine Fass-Produktion mindestens 10 beträgt (2. Edition; auf älteren Karten steht 8).</p><div class="exrow"><button class="mini${P.hd?"":" an"}" data-hd="0">Nein</button><button class="mini${P.hd?" an":""}" data-hd="1">Ja</button></div>${(()=>{const Z=zaehlen();return `<p class="hint">Laut Karten: Fass-Produktion ${Z.fass}${Z.fassOder?`, bis ${Z.fass+Z.fassOder} mit Wahl`:""}. ${Z.fass>=10?"Reicht für den Händler.":"Noch unter 10."}</p>`})()}</div>`+
  wegHinweis(PERMK);
@@ -659,8 +665,15 @@ function permRender(){
   (L.w?`<div class="wfl" style="grid-template-columns:repeat(${L.sp||(L.w===4?4:3)},minmax(0,1fr))">${s.w.map((v,i)=>`<input inputmode="numeric" data-fw="${L.k}" data-fi="${i}" value="${v===null?"":v}" placeholder="${i+1}" aria-label="Ruhm-Feld ${i+1}">`).join("")}</div>`:"")+`</div>`};
  document.getElementById("ank").innerHTML=FL.filter(L=>(!L.p||L.ank)&&fOk(L)).map(fH).join("")+LKARTEN.filter(L=>!L.perm&&lkOk(L)).map(lkH).join("");
  document.getElementById("perm").insertAdjacentHTML("beforeend",LKARTEN.filter(L=>L.perm&&lkOk(L)).map(lkH).join("")+FL.filter(L=>L.p&&!L.ank&&fOk(L)).map(fH).join(""));
+ schTeilen("perm");schTeilen("ank");
 }
+const schOffen={};
+function schTeilen(id){const el=document.getElementById(id),out=[...el.querySelectorAll(":scope > .pk[data-kk]")].filter(d=>KMAP.has(d.dataset.kk)&&!kSt(d.dataset.kk).z);if(!out.length)return;
+ const det=document.createElement("details");det.className="schachtel";det.open=!!schOffen[id];det.innerHTML=`<summary>Noch in der Schachtel · ${out.length}</summary><p class="hint">Diese Karten erscheinen oben, sobald sie im Königreich liegen.</p>`;
+ for(const d of out){const k=d.dataset.kk,b=document.createElement("div");b.className="exrow";b.innerHTML=`<button class="mini" data-kin="${k}">${k} ins Königreich</button>`;d.querySelector("h3").after(b);det.appendChild(d)}
+ det.ontoggle=()=>{schOffen[id]=det.open};el.appendChild(det)}
 function render(){
+ zMerken();
  permRender();fundRender();ulRender();wRender();klRender();document.getElementById("kopf").textContent=kname();
  document.getElementById("xbar").innerHTML=ERW.map(([k,n])=>`<button class="mini" data-erw="${k}" aria-pressed="${aktivErw(k)}"${k==="G"?" disabled":""}>${esc(n)}</button>`).join("");
  const sicht=ST.filter(x=>an(grp(x[0]))&&frei(grp(x[0])));
@@ -752,7 +765,7 @@ document.addEventListener("change",ev=>{
 });
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d.dataset&&d.dataset.wd&&d.open)wOffen=d.dataset.wd},true);
 document.addEventListener("click",ev=>{
- const b=ev.target.closest("[data-k],[data-open],[data-undo],[data-w],[data-wst],[data-frei],[data-sperr],[data-erw],[data-pl],[data-xa],[data-xe],[data-xa2],[data-xe2],[data-pel],[data-pex],[data-gr],[data-uz],[data-hd],[data-ul],[data-pt],[data-wvor],[data-wbadd],[data-wbdel],[data-wdel],[data-wpf],[data-ko],[data-ks],[data-kz],[data-nav],[data-walle],[data-pfdel],[data-pstr],[data-prs],[data-pdir],[data-pweg],[data-szen],[data-fund],[data-fkart],[data-fb],[data-fak],[data-gpx],[data-gpadd],[data-lz],[data-fz],[data-fe],[data-inf],[data-puan],[data-pst],[data-pua],[data-puw],[data-pug],#wneu");
+ const b=ev.target.closest("[data-k],[data-open],[data-undo],[data-w],[data-wst],[data-frei],[data-sperr],[data-erw],[data-pl],[data-xa],[data-xe],[data-xa2],[data-xe2],[data-pel],[data-pex],[data-gr],[data-uz],[data-hd],[data-ul],[data-pt],[data-wvor],[data-wbadd],[data-wbdel],[data-wdel],[data-wpf],[data-ko],[data-ks],[data-kz],[data-nav],[data-walle],[data-pfdel],[data-pstr],[data-prs],[data-pdir],[data-pweg],[data-szen],[data-fund],[data-fkart],[data-fb],[data-fak],[data-gpx],[data-gpadd],[data-lz],[data-fz],[data-fe],[data-inf],[data-puan],[data-pst],[data-pua],[data-puw],[data-pug],[data-kin],#wneu");
  if(!b)return;
  if(b.dataset.k)oeffnen(b.dataset.k);
  else if(b.dataset.open){offen=offen===b.dataset.open?null:b.dataset.open;render();}
@@ -793,6 +806,7 @@ document.addEventListener("click",ev=>{
   else if(b.dataset.pua){if(kSt(k).z!=="k"||w.pu.l.some(y=>y.k===k))return;if(w.pu.n===null)w.pu.n=stapel();w.pu.l.push({k,p:istPerm(k)?1:0});setZ(k,"e");puQ={id:null,q:""};wAlles(w)}
   else{w.pu.l=w.pu.l.filter(y=>y.k!==k);if(kSt(k).z==="e")setZ(k,"k");if(!w.pu.l.length)w.pu.n=null;wAlles(w)}
   save();render();}
+ else if(b.dataset.kin){setZ(b.dataset.kin,"k");save();render();msg("Karte "+b.dataset.kin+" liegt jetzt im Königreich.");}
  else if(b.dataset.inf){const e=S.e.find(x=>x.i===b.dataset.inf);if(e){if(e.m)delete e.m;else e.m=1;save();render();}}
  else if(b.dataset.szen){S.c=cNeu(S.c);const k=b.dataset.szen,st={...(S.c[k]||{s:0})},an=st.z!=="k";if(an)st.z="k";else delete st.z;S.c[k]=st;if(k==="F2"){S.f=S.f.filter(g=>g!=="FP");if(an)S.f.push("FP");}save();render();msg(an?"Die Rundenleiste steht jetzt auf der Seite „Ankreuzen“.":"");}
  else if(b.dataset.fund){const k=b.dataset.fund;S.f=S.f.includes(k)?S.f.filter(g=>g!==k):[...S.f,k];save();render();}
@@ -818,6 +832,7 @@ document.getElementById("ok").onclick=kleben;
 document.getElementById("ab").onclick=zu;
 document.getElementById("bg").addEventListener("click",e=>{if(e.target.id==="bg")zu()});
 const msg=t=>{document.getElementById("msg").textContent=t};
+document.getElementById("zurueck").onclick=zurueck;
 document.getElementById("copy").onclick=async()=>{
  const z=["Aufkleber: "+S.e.length+" von "+ST.filter(x=>an(grp(x[0]))&&frei(grp(x[0]))).reduce((a,x)=>a+x[2],0)+" verbraucht",""];
  for(const [id,name,n] of ST){const u=nutz(id);if(!an(grp(id))||!frei(grp(id)))continue;z.push((tag(id)?tag(id)+" ":"")+anz(id)+" "+name+": "+(n-u.length)+" von "+n+" übrig"+(u.length?" ("+u.map(e=>ziel(e.k)+stTxt(e.k,e.st)).join(", ")+")":""));}
@@ -876,7 +891,7 @@ kRender();render();zeigeSeite(false);
 </script>
 <script>
 /* Neue Version holen: GitHub Pages und iOS halten index.html bis zu 10 Minuten im Zwischenspeicher. */
-(function(){var V="ca438aeb2c";
+(function(){var V="c7a28c2d98";
  function pruef(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){
   if(d&&d.v&&d.v!==V){try{if(sessionStorage.getItem("kl-upd")===d.v)return;sessionStorage.setItem("kl-upd",d.v)}catch(e){}
    location.replace(location.pathname+"?v="+d.v);}}).catch(function(){});}
